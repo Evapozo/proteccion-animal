@@ -11,7 +11,7 @@ Proyecto full-stack con:
 
 El avance se controla en [`PROGRESS.md`](./PROGRESS.md). El desarrollo se realiza por pasos incrementales (1.1 a 4.4) siguiendo la arquitectura y reglas definidas en `docs/ARQUITECTURA.md` y `AGENTS.md`.
 
-## Estructura del repositorio (oficial)
+## Estructura actual del repositorio (carpetas en ingles)
 
 ```text
 proteccion-animal/
@@ -31,27 +31,72 @@ proteccion-animal/
 │       ├── db/
 │       │   ├── schema.sql
 │       │   └── seed.sql
-│       └── modulos/
+│       └── modules/
 │           ├── _shared_/
-│           │   ├── controllers/ (authMiddleware, roleMiddleware, DbServices/)
-│           │   └── models/ (errors, Id, Fechas, Texto, ResponseAPI)
-│           ├── zonaPublica/
-│           │   ├── auth/ (controllers, services, models)
-│           │   └── adopciones/ (controllers, models)
-│           └── zonaOperativa/
-│               └── mapaColonias/ (controllers, models)
+│           │   ├── controllers/
+│           │   │   ├── authMiddleware.ts
+│           │   │   ├── roleMiddleware.ts
+│           │   │   └── DbServices/
+│           │   │       ├── IDBService.ts
+│           │   │       └── PostGressDBService.ts
+│           │   └── models/
+│           ├── publicZone/
+│           │   ├── auth/
+│           │   │   ├── controllers/
+│           │   │   ├── services/
+│           │   │   └── models/
+│           │   └── adoptions/
+│           │       ├── controllers/
+│           │       └── models/
+│           └── operationalZone/
+│               └── catColonies/
+│                   ├── controllers/
+│                   └── models/
 └── frontend/
+    ├── public/
+    │   └── images/
     └── src/
-        ├── app_init/ (app.config.ts, app.routes.ts, routes/*/guards)
+        ├── app_init/
+        │   ├── app.config.ts
+        │   ├── app.routes.ts
+        │   └── routes/
+        │       ├── adoptions/
+        │       │   └── guards/
+        │       └── catColonies/
+        │           └── guards/
         ├── environments/
-        └── modulos/
-            ├── _shared_/ (controllers/services, models, views/navbar)
-            ├── auth/ (controllers/services, models/formModels, views/login-registro)
-            ├── adopciones/ (controllers/services, models, views/catalogo|animal-detalle|mis-solicitudes)
-            └── mapaColonias/ (controllers/services, models, views/mapa-vista)
+        └── modules/
+            ├── _shared_/
+            │   ├── controllers/
+            │   │   └── services/
+            │   ├── models/
+            │   └── views/
+            │       └── navbar/
+            ├── auth/
+            │   ├── controllers/
+            │   │   └── services/
+            │   ├── models/
+            │   │   └── formModels/
+            │   └── views/
+            │       └── login-register/
+            ├── adoptions/
+            │   ├── controllers/
+            │   │   └── services/
+            │   ├── models/
+            │   └── views/
+            │       ├── catalog/
+            │       ├── animal-detail/
+            │       ├── my-requests/
+            │       └── admin-requests/
+            └── catColonies/
+                ├── controllers/
+                │   └── services/
+                ├── models/
+                └── views/
+                    └── map-view/
 ```
 
-> Nota: en esta fase inicial solo se ha creado el esqueleto de carpetas y los archivos de gobernanza. El codigo se implementara en los pasos siguientes.
+> Nota: en esta fase solo existe el esqueleto de carpetas y documentacion de gobierno. Los archivos de codigo se crearan en los pasos siguientes segun `docs/GUIA_PASOS.md`.
 
 ## Requisitos previstos
 

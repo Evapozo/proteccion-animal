@@ -204,7 +204,7 @@ proteccion-animal/
 │       ├── db/
 │       │   ├── schema.sql
 │       │   └── seed.sql
-│       └── modulos/
+│       └── modules/
 │           ├── _shared_/
 │           │   ├── controllers/
 │           │   │   ├── authMiddleware.ts
@@ -218,7 +218,7 @@ proteccion-animal/
 │           │       ├── Fechas.ts
 │           │       ├── Texto.ts
 │           │       └── ResponseAPI.ts
-│           ├── zonaPublica/
+│           ├── publicZone/
 │           │   ├── auth/
 │           │   │   ├── controllers/
 │           │   │   │   └── AuthController.ts
@@ -229,15 +229,15 @@ proteccion-animal/
 │           │   │       ├── Cuenta.ts
 │           │   │       ├── Email.ts
 │           │   │       └── Password.ts
-│           │   └── adopciones/
+│           │   └── adoptions/
 │           │       ├── controllers/
 │           │       │   ├── AnimalsController.ts
 │           │       │   └── AdoptionRequestsController.ts
 │           │       └── models/
 │           │           ├── Animal.ts
 │           │           └── AdoptionRequest.ts
-│           └── zonaOperativa/
-│               └── mapaColonias/
+│           └── operationalZone/
+│               └── catColonies/
 │                   ├── controllers/
 │                   │   └── MapReportsController.ts
 │                   └── models/
@@ -249,7 +249,7 @@ proteccion-animal/
     ├── tsconfig.json
     ├── tsconfig.app.json
     ├── public/
-    │   └── imagenes/
+    │   └── images/
     └── src/
         ├── index.html
         ├── main.ts
@@ -261,20 +261,20 @@ proteccion-animal/
         │   ├── app.config.ts
         │   ├── app.routes.ts
         │   └── routes/
-        │       ├── adopciones/
-        │       │   ├── adopciones.routes.ts
+        │       ├── adoptions/
+        │       │   ├── adoptions.routes.ts
         │       │   └── guards/
-        │       └── mapaColonias/
-        │           ├── mapaColonias.routes.ts
+        │       └── catColonies/
+        │           ├── catColonies.routes.ts
         │           └── guards/
-        └── modulos/
+        └── modules/
             ├── _shared_/
             │   ├── controllers/
             │   │   └── services/
             │   │       ├── api-backend.service.ts
             │   │       └── state-global.service.ts
             │   ├── models/
-            │   └── IResponseAPI.ts
+            │   │   └── IResponseAPI.ts
             │   └── views/
             │       └── navbar/
             │           ├── navbar.ts
@@ -289,11 +289,11 @@ proteccion-animal/
             │   │   └── formModels/
             │   │       └── IFormAuth.ts
             │   └── views/
-            │       └── login-registro/
-            │           ├── login-registro.ts
-            │           ├── login-registro.html
-            │           └── login-registro.css
-            ├── adopciones/
+            │       └── login-register/
+            │           ├── login-register.ts
+            │           ├── login-register.html
+            │           └── login-register.css
+            ├── adoptions/
             │   ├── controllers/
             │   │   └── services/
             │   │       ├── animals.service.ts
@@ -303,19 +303,23 @@ proteccion-animal/
             │   │   ├── IAnimal.ts
             │   │   └── IAdoptionRequest.ts
             │   └── views/
-            │       ├── catalogo/
-            │       │   ├── catalogo.ts
-            │       │   ├── catalogo.html
-            │       │   └── catalogo.css
-            │       ├── animal-detalle/
-            │       │   ├── animal-detalle.ts
-            │       │   ├── animal-detalle.html
-            │       │   └── animal-detalle.css
-            │       └── mis-solicitudes/
-            │           ├── mis-solicitudes.ts
-            │           ├── mis-solicitudes.html
-            │           └── mis-solicitudes.css
-            └── mapaColonias/
+            │       ├── catalog/
+            │       │   ├── catalog.ts
+            │       │   ├── catalog.html
+            │       │   └── catalog.css
+            │       ├── animal-detail/
+            │       │   ├── animal-detail.ts
+            │       │   ├── animal-detail.html
+            │       │   └── animal-detail.css
+            │       ├── my-requests/
+            │       │   ├── my-requests.ts
+            │       │   ├── my-requests.html
+            │       │   └── my-requests.css
+            │       └── admin-requests/
+            │           ├── admin-requests.ts
+            │           ├── admin-requests.html
+            │           └── admin-requests.css
+            └── catColonies/
                 ├── controllers/
                 │   └── services/
                 │       └── map-reports.service.ts
@@ -323,15 +327,15 @@ proteccion-animal/
                 │   ├── IMapReport.ts
                 │   └── IColonyNote.ts
                 └── views/
-                    └── mapa-vista/
-                        ├── mapa-vista.ts
-                        ├── mapa-vista.html
-                        └── mapa-vista.css
+                    └── map-view/
+                        ├── map-view.ts
+                        ├── map-view.html
+                        └── map-view.css
 ```
 
 ## **7.2 Decisiones Técnicas de Implementación Cerradas**
 
-* **Backend (Node.js \+ Express en TypeScript):** Código fuente escrito en TypeScript bajo `backend/src/` y compilado a `backend/dist/` (ignorado en Git). Inicialización en `app_init/server.ts` y `config_pipeline_express/configPipeline.ts`. Acceso a PostgreSQL mediante el driver nativo `pg` encapsulado en `modulos/_shared_/controllers/DbServices/PostGressDBService.ts` implementando `IDBService.ts`, manteniendo consultas SQL parametrizadas y transacciones explícitas (`BEGIN`, `COMMIT`, `ROLLBACK`) para los flujos atómicos de OD-02. Uso de `jsonwebtoken` (`JwtTokenService.ts`), `bcryptjs` (`PasswordHasherService.ts`) y modelos de dominio/Value Objects (`Email.ts`, `Password.ts`, `Id.ts`, `Fechas.ts`, `Texto.ts`, `ResponseAPI.ts`, `errors.ts`).  
-* **Frontend (Angular Standalone siguiendo convenciones de clase):** Configuración centralizada en `src/app_init/` (`app.config.ts`, `app.routes.ts` y rutas por zona en `app_init/routes/` con sus `guards/`). Módulos funcionales organizados bajo `src/modulos/` con separación explícita en `controllers/services/`, `models/` (incluyendo `formModels/`) y `views/` (componentes con archivos `.ts`, `.html` y `.css` separados), más carpetas compartidas `_shared_/`. Maquetación combinando Bootstrap 5 y CSS propio.  
+* **Backend (Node.js \+ Express en TypeScript):** Código fuente escrito en TypeScript bajo `backend/src/` y compilado a `backend/dist/` (ignorado en Git). Inicialización en `app_init/server.ts` y `config_pipeline_express/configPipeline.ts`. Módulos organizados en `backend/src/modules/` (con `_shared_/`, `publicZone/` y `operationalZone/`). Acceso a PostgreSQL mediante el driver nativo `pg` encapsulado en `modules/_shared_/controllers/DbServices/PostGressDBService.ts` implementando `IDBService.ts`, manteniendo consultas SQL parametrizadas y transacciones explícitas (`BEGIN`, `COMMIT`, `ROLLBACK`) para los flujos atómicos de OD-02. Uso de `jsonwebtoken` (`JwtTokenService.ts`), `bcryptjs` (`PasswordHasherService.ts`) y modelos de dominio/Value Objects (`Email.ts`, `Password.ts`, `Id.ts`, `Fechas.ts`, `Texto.ts`, `ResponseAPI.ts`, `errors.ts`).  
+* **Frontend (Angular Standalone siguiendo convenciones de clase):** Configuración centralizada en `src/app_init/` (`app.config.ts`, `app.routes.ts` y rutas por módulo en `app_init/routes/adoptions/` y `app_init/routes/catColonies/` con sus `guards/`). Recursos públicos bajo `public/images/`. Módulos funcionales organizados bajo `src/modules/` (`_shared_/`, `auth/`, `adoptions/` y `catColonies/`) con separación explícita en `controllers/services/`, `models/` (incluyendo `formModels/`) y `views/` (componentes en `login-register/`, `catalog/`, `animal-detail/`, `my-requests/`, `admin-requests/` y `map-view/` con archivos `.ts`, `.html` y `.css` separados). Maquetación combinando Bootstrap 5 y CSS propio.  
 * **Cartografía y Geolocalización:** Despliegue de Leaflet con OpenStreetMap (OSM) sin dependencia de API keys externas, capturando coordenadas `lat`/`lng` mediante clic interactivo en el mapa junto con el campo `address_label`.  
 * **Seguimiento y Control en PROGRESS.md:** Se mantiene en la raíz el archivo `PROGRESS.md` actualizado tras cada paso con tareas completadas y pendientes para asegurar trazabilidad frente al profesor y cumplir la regla anti-invención.
