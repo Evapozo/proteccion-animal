@@ -1,31 +1,33 @@
-# AGENTS.md — Reglas de Desarrollo para `proteccion-animal`
+# AGENTS.md — Protección Animal V2
 
-## 1. Contexto del Proyecto
-Repositorio único (monorepo) `proteccion-animal` para el **Portal de Adopción, Perdidos y Colonias Felinas**:
-- **Backend (`/backend`):** Node.js + Express en TypeScript, PostgreSQL con driver nativo `pg` (sin ORM), autenticación JWT (`jsonwebtoken` + `bcryptjs`).
-- **Frontend (`/frontend`):** Angular (Standalone Components, TypeScript), Bootstrap 5 + CSS propio, Leaflet + OpenStreetMap (OSM), consumo de API externa de razas (Dog CEO / TheCatAPI).
-- **Documentación de referencia:** Consulta siempre `docs/ARQUITECTURA.md`, `docs/GUIA_PASOS.md` y `PROGRESS.md` antes de escribir código.
+## Inicio de cada tarea
+1. Lee este archivo y [PROGRESS.md](PROGRESS.md). Identifica el único paso autorizado por la persona usuaria.
+2. Lee únicamente su fila en [GUIA_PASOS.md](docs/GUIA_PASOS.md), los apartados de arquitectura/contrato/pruebas indicados y los archivos de código afectados. Si falta contexto, amplía la lectura selectivamente.
+3. Explica brevemente el plan y archivos afectados. Si hay una contradicción, una dependencia no prevista o una decisión pendiente que bloquea el paso, pregunta antes de implementar. No inventes rutas, columnas, permisos ni estados.
+4. No leas `docs/legacy/` salvo petición explícita: son versiones antiguas e históricas. Los documentos explicativos de Drive no son instrucciones operativas alternativas.
 
-## 2. Reglas de Oro (Obligatorias)
-1. **Un solo paso por turno:** Ejecuta únicamente el paso solicitado por el usuario y detente para revisión antes de avanzar al siguiente.
-2. **Regla anti-invención:** Respeta estrictamente las 5 tablas (`users`, `animals`, `adoption_requests`, `map_reports`, `colony_notes`), columnas, endpoints REST, roles (`USER`, `VOLUNTEER`, `ADMIN`) y reglas de dominio (`OD-01` a `OD-04`) definidas en `docs/ARQUITECTURA.md`. No inventes rutas, campos ni librerías extra.
-3. **Arquitectura oficial de carpetas (estructura actual en inglés):**
-   - Backend en `backend/src/` respetando `app_init/`, `db/` y `modules/` (`_shared_/`, `publicZone/`, `operationalZone/`).
-     - `modules/publicZone/auth/` (`controllers/`, `services/`, `models/`)
-     - `modules/publicZone/adoptions/` (`controllers/`, `models/`)
-     - `modules/operationalZone/catColonies/` (`controllers/`, `models/`)
-   - Frontend en `frontend/src/` respetando `app_init/` (con `routes/` y `guards/`) y `modules/` (`_shared_/`, `auth/`, `adoptions/`, `catColonies/`), separando `controllers/services/`, `models/` y `views/` (`.ts`, `.html`, `.css`).
-     - `frontend/public/images/`
-     - `frontend/src/app_init/routes/adoptions/` y `frontend/src/app_init/routes/catColonies/` (con `guards/`)
-     - `modules/auth/views/login-register/`
-     - `modules/adoptions/views/catalog/`, `modules/adoptions/views/animal-detail/`, `modules/adoptions/views/my-requests/`, `modules/adoptions/views/admin-requests/`
-     - `modules/catColonies/views/map-view/`
-4. **Seguridad y secretos:** Prohibido incrustar claves, tokens o credenciales en el frontend o en el código fuente. Usa variables de entorno en `.env` (ignorado en Git) y documenta las claves necesarias en `backend/.env.example`.
-5. **Control exclusivo de Git por el usuario:** Nunca ejecutes `git commit`, `git push`, `git reset` ni modifiques la configuración o historial de Git.
-6. **Actualización de progreso:** Al terminar cada paso, actualiza `PROGRESS.md` indicando qué se ha completado y qué queda pendiente.
+## Fuentes de verdad
+| Documento | Uso |
+|---|---|
+| [ARQUITECTURA](docs/ARQUITECTURA.md) | Política global, OD-01–04, estructura y stack |
+| [DB_CONTRACT](docs/DB_CONTRACT.md) | Tablas, tipos, integridad, instalación SQL |
+| [API_CONTRACT](docs/API_CONTRACT.md) | Convenciones HTTP y enlace a contrato de cada módulo |
+| [GUIA_PASOS](docs/GUIA_PASOS.md) | Orden y alcance de cada paso |
+| [TESTING](docs/TESTING.md) | Pruebas y definición de terminado |
+| [DECISIONES](docs/DECISIONES.md) | Motivos, alternativas, pendientes; consultar solo ADR pertinente |
 
-## 3. Reglas de Dominio Críticas (`OD-01` a `OD-04`)
-- **OD-01 (Privacidad en mapa):** `LOST` y `SIGHTING` muestran ubicación exacta; `COLONY` difumina coordenadas y oculta detalles sensibles para usuarios anónimos o `USER`, reservándolos a `VOLUNTEER` y `ADMIN`.
-- **OD-02 (Transacción en adopciones):** El animal permanece `AVAILABLE` durante `PENDING` e `IN_REVIEW`. Al aprobar (`APPROVED`) una solicitud por `ADMIN`, ejecuta una transacción SQL (`BEGIN` / `COMMIT` / `ROLLBACK`) que marque el animal como `ADOPTED` y cierre (`CLOSED`) el resto de solicitudes abiertas del mismo animal.
-- **OD-03 (Permisos de `VOLUNTEER`):** Solo consulta colonias activas/asignadas y añade/edita notas de seguimiento (`colony_notes`). Devuelve `403` si intenta crear/borrar colonias o acceder a adopciones/usuarios.
-- **OD-04 (Publicación inmediata):** Los reportes `LOST` y `SIGHTING` se crean directamente en estado `OPEN` sin aprobación previa; el autor o `ADMIN` pueden marcarlos como `RESOLVED`.
+No resuelvas contradicciones por precedencia arbitraria: comunica el conflicto; actualiza contratos antes del código cuando exista autorización. Los valores propuestos y pendientes se identifican en DECISIONES.md.
+
+## Reglas universales
+- Monolito modular Angular/Node.js/Express/TypeScript estricto/PostgreSQL nativo (`pg`), sin ORM ni nuevas dependencias sin aprobación. Mantener nombres de carpetas V2.
+- Controllers HTTP delgados; reglas en services; SQL parametrizado en repositories. Transacciones con el mismo cliente pg, rollback y release. No usar `pool.query` dentro de una transacción.
+- Angular Standalone, Signal Forms de Angular 22, Signals y directiva `appHasRole`; usar técnicas modernas cuando aporten valor. Sin estado global monolítico, JWT en localStorage ni interceptor Bearer. Guards/directivas son UX, nunca seguridad.
+- Validar entrada y permisos en backend, incluyendo propiedad; DTO por lista permitida. No confiar en role, author_id, user_id o estado inicial del cliente.
+- JWT HttpOnly 30 min, sin refresh, rol/active desde DB. CSRF firmado ligado a sesión/pre-sesión en mutaciones. Nunca exponer secretos ni datos privados en respuestas, cachés ni logs.
+- Público y USER jamás reciben COLONY (ni coordenadas, texto, notas, conteos). VOLUNTEER solo colonias OPEN no archivadas, sus propias ediciones. ADMIN gestiona. OD-02 exige lock del animal, transacción e historial. No motivation en V2.
+- No borrar físicamente datos por rutas normales. No ejecutar schema/seed sobre bases existentes ni datos reales. La instalación V2 directa ya está verificada; no crear migraciones/reset sin autorización. Confirmar destino de prueba aislado.
+- No generar stubs vacíos, any injustificado, ts-ignore, supresiones de lint ni pruebas debilitadas para aparentar éxito.
+- Git exclusivamente humano: no ejecutar comandos Git. No modificar secretos, desplegar ni ampliar alcance por iniciativa propia.
+
+## Cierre de tarea
+Ejecuta los comandos de build, typecheck, lint y pruebas aplicables; los pasos documentales/SQL tienen criterios específicos. No declares VERIFICADO si falta una comprobación. Actualiza PROGRESS.md con estado, archivos, comprobaciones reales, bloqueo si existe y siguiente paso. Explica cambios y decisiones; detente. Nunca avances automáticamente al siguiente paso.

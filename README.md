@@ -1,122 +1,19 @@
-# Proteccion Animal
+# Protección Animal
 
-Monorepo del **Portal de Adopcion, Perdidos y Colonias Felinas**.
+Monorepo para una protectora: adopción, avisos de animales perdidos y avistamientos, colonias felinas y seguimiento de voluntarios.
 
-Proyecto full-stack con:
-- **Backend** (`/backend`): Node.js + Express en TypeScript, PostgreSQL (driver `pg`), JWT (`jsonwebtoken` + `bcryptjs`).
-- **Frontend** (`/frontend`): Angular (Standalone Components), Bootstrap 5 + CSS propio, Leaflet + OpenStreetMap.
-- **Docs**: decisiones y contratos en `docs/ARQUITECTURA.md` y guia de ejecucion en `docs/GUIA_PASOS.md`.
+**Stack previsto:** Angular Standalone + Signal Forms, Bootstrap 5, Leaflet/OSM; Node.js + Express y TypeScript estricto; PostgreSQL con pg. JWT HttpOnly y CSRF en servidor. No hay aplicación ejecutable todavía en el ZIP de partida.
 
-## Estado del proyecto
+## Documentación
+- [AGENTS.md](AGENTS.md): reglas breves para agentes.
+- [PROGRESS.md](PROGRESS.md): estado y siguiente paso.
+- [Arquitectura](docs/ARQUITECTURA.md) y [guía](docs/GUIA_PASOS.md).
+- [Contrato de datos](docs/DB_CONTRACT.md), [API](docs/API_CONTRACT.md), [pruebas](docs/TESTING.md), [decisiones](docs/DECISIONES.md).
+- `docs/legacy/`: copias históricas de V1; no son contratos activos.
 
-El avance se controla en [`PROGRESS.md`](./PROGRESS.md). El desarrollo se realiza por pasos incrementales (1.1 a 4.4) siguiendo la arquitectura y reglas definidas en `docs/ARQUITECTURA.md` y `AGENTS.md`.
+## Desarrollo
+Esquema V2 y datos de prueba verificados en PostgreSQL (base `proteccion_animal_dev`): seis tablas y ocho restricciones comprobadas. Para una instalación nueva, crear primero una base vacía dedicada y ejecutar `backend/src/db/schema.sql`, después `backend/src/db/seed.sql` (solo bases _dev/_test vacías); no volver a ejecutarlos sobre la base ya poblada. No hay migraciones ni reset automático en esta fase. El siguiente paso es 1.3: inicializar backend con versiones compatibles, lockfile y comandos reproducibles.
 
-## Estructura actual del repositorio (carpetas en ingles)
+Todavía no hay instrucciones de arranque de la aplicación verificadas. Las cuentas ficticias se describen en seed.sql; no usarlas fuera de desarrollo/pruebas. No almacenar secretos en Git; usar `backend/.env.example` como plantilla cuando exista. No usar datos de prueba en producción.
 
-```text
-proteccion-animal/
-├── .gitignore
-├── README.md
-├── PROGRESS.md
-├── AGENTS.md
-├── docs/
-│   ├── ARQUITECTURA.md
-│   └── GUIA_PASOS.md
-├── backend/
-│   └── src/
-│       ├── app_init/
-│       │   ├── server.ts
-│       │   └── config_pipeline_express/
-│       │       └── configPipeline.ts
-│       ├── db/
-│       │   ├── schema.sql
-│       │   └── seed.sql
-│       └── modules/
-│           ├── _shared_/
-│           │   ├── controllers/
-│           │   │   ├── authMiddleware.ts
-│           │   │   ├── roleMiddleware.ts
-│           │   │   └── DbServices/
-│           │   │       ├── IDBService.ts
-│           │   │       └── PostGressDBService.ts
-│           │   └── models/
-│           ├── publicZone/
-│           │   ├── auth/
-│           │   │   ├── controllers/
-│           │   │   ├── services/
-│           │   │   └── models/
-│           │   └── adoptions/
-│           │       ├── controllers/
-│           │       └── models/
-│           └── operationalZone/
-│               └── catColonies/
-│                   ├── controllers/
-│                   └── models/
-└── frontend/
-    ├── public/
-    │   └── images/
-    └── src/
-        ├── app_init/
-        │   ├── app.config.ts
-        │   ├── app.routes.ts
-        │   └── routes/
-        │       ├── adoptions/
-        │       │   └── guards/
-        │       └── catColonies/
-        │           └── guards/
-        ├── environments/
-        └── modules/
-            ├── _shared_/
-            │   ├── controllers/
-            │   │   └── services/
-            │   ├── models/
-            │   └── views/
-            │       └── navbar/
-            ├── auth/
-            │   ├── controllers/
-            │   │   └── services/
-            │   ├── models/
-            │   │   └── formModels/
-            │   └── views/
-            │       └── login-register/
-            ├── adoptions/
-            │   ├── controllers/
-            │   │   └── services/
-            │   ├── models/
-            │   └── views/
-            │       ├── catalog/
-            │       ├── animal-detail/
-            │       ├── my-requests/
-            │       └── admin-requests/
-            └── catColonies/
-                ├── controllers/
-                │   └── services/
-                ├── models/
-                └── views/
-                    └── map-view/
-```
-
-> Nota: en esta fase solo existe el esqueleto de carpetas y documentacion de gobierno. Los archivos de codigo se crearan en los pasos siguientes segun `docs/GUIA_PASOS.md`.
-
-## Requisitos previstos
-
-- Node.js (LTS) y npm
-- PostgreSQL
-- Angular CLI (para la fase frontend)
-
-## Puesta en marcha
-
-Las instrucciones detalladas de instalacion, configuracion de `.env`, creacion de base de datos y credenciales de prueba se completaran en los pasos de implementacion (Fase 1-4) y se consolidaran en el Paso 4.4.
-
-Referencia rapida (cuando este implementado):
-1. Configurar `backend/.env` a partir de `backend/.env.example`.
-2. Ejecutar `backend/src/db/schema.sql` y `backend/src/db/seed.sql` en PostgreSQL.
-3. Instalar dependencias y arrancar backend (`/backend`).
-4. Instalar dependencias y arrancar frontend (`/frontend`).
-
-## Reglas de trabajo
-
-- Un paso por turno, sin inventar rutas/tablas/campos fuera de `docs/ARQUITECTURA.md`.
-- Sin secretos en codigo ni `.env` reales en Git.
-- Control de Git exclusivo del usuario.
-- Actualizar `PROGRESS.md` al finalizar cada paso.
+Documentación explicativa (la instalación SQL vigente es la del repositorio; las notas anteriores de Drive sobre migraciones han quedado superadas): [Arquitectura V2 en Drive](https://docs.google.com/document/d/1NR07d3p2AgHhCLlabDtP7cItmcr_saEt1uH9aVizYSY/edit) y [Guía V2 en Drive](https://docs.google.com/document/d/17kTqpYCLU5KnzsmyEwQjExTYmBF3pQbOAp82hjOX51U/edit).
