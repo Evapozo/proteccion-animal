@@ -6,7 +6,7 @@ Este documento establece la línea base técnica, el modelo de datos, la arquite
 
 El ecosistema tecnológico ha sido seleccionado priorizando robustez, consistencia transaccional, modularidad en el cliente y desacoplamiento limpio entre componentes:
 
-* **Frontend:** Aplicación de página única (SPA) desarrollada con Angular. Implementa arquitectura modular orientada a módulos funcionales o directivas standalone con separación por características (Feature Modules), gestión estricta de formularios reactivos (Reactive Forms), control de sesión y protección perimetral de navegación mediante Guards de ruta vinculados al rol del usuario autenticado.  
+* **Frontend:** Aplicación de página única (SPA) desarrollada con Angular moderno basado en Standalone Components. Utiliza el modelo reactivo de Signals (`signal`, `computed`, `linkedSignal`, `effect`), comunicación basada en funciones mediante `input()`/`output()` e inyección funcional con `inject()`. La carga de datos se gestiona con `httpResource` y `ResolveFn`, la navegación con carga diferida (`loadComponent`), gestión de formularios mediante Signal Forms con validación estricta y reCAPTCHA en formularios públicos y de autenticación, bloques nativos de control de flujo (`@if`, `@for` con `track`, `@switch`), directivas de atributo (`NgClass` y clases dinámicas), protección perimetral mediante Guards de ruta vinculados al rol y control transversal de acceso en plantilla con la directiva estructural `HasRoleDirective` (`*appHasRole`).  
 * **Backend:** API de servicios RESTful implementada sobre el runtime Node.js. Incorpora validación rigurosa de entrada de datos, segregación de lógica de negocio en servicios y una capa de middlewares centralizados para verificación de tokens de sesión y autorización por rol a nivel de servidor.  
 * **Base de Datos:** PostgreSQL como motor de persistencia relacional principal. Se descartaron opciones como SQLite (por limitaciones de concurrencia y ausencia de mecanismos avanzados de control transaccional) y MongoDB (para asegurar integridad referencial estricta mediante claves foráneas y consistencia transaccional ACID en flujos concurrentes de adopción).  
 * **Mapas y Geolocalización:** Integración de Leaflet combinada con mosaicos cartográficos abiertos provistos por OpenStreetMap (OSM). Permite la visualización espacial georreferenciada de incidentes, interacción para captura de coordenadas exactas y gestión visual diferenciada para reportes de animales perdidos, avistamientos y colonias felinas.  
@@ -226,9 +226,9 @@ proteccion-animal/
 │           │   │   │   ├── JwtTokenService.ts
 │           │   │   │   └── PasswordHasherService.ts
 │           │   │   └── models/
-│           │   │       ├── Cuenta.ts
-│           │   │       ├── Email.ts
-│           │   │       └── Password.ts
+│           │       ├── Cuenta.ts
+│           │       ├── Email.ts
+│           │       └── Password.ts
 │           │   └── adoptions/
 │           │       ├── controllers/
 │           │       │   ├── AnimalsController.ts
@@ -272,7 +272,10 @@ proteccion-animal/
             │   ├── controllers/
             │   │   └── services/
             │   │       ├── api-backend.service.ts
-            │   │       └── state-global.service.ts
+            │   │       └── session-state.service.ts
+            │   ├── directives/
+
+            │   │   └── has-role.directive.ts
             │   ├── models/
             │   │   └── IResponseAPI.ts
             │   └── views/
@@ -298,7 +301,8 @@ proteccion-animal/
             │   │   └── services/
             │   │       ├── animals.service.ts
             │   │       ├── adoptions.service.ts
-            │   │       └── breeds.service.ts
+            │   │       ├── breeds.service.ts
+            │   │       └── adoption-state.service.ts
             │   ├── models/
             │   │   ├── IAnimal.ts
             │   │   └── IAdoptionRequest.ts
@@ -322,7 +326,8 @@ proteccion-animal/
             └── catColonies/
                 ├── controllers/
                 │   └── services/
-                │       └── map-reports.service.ts
+                │       ├── map-reports.service.ts
+                │       └── map-state.service.ts
                 ├── models/
                 │   ├── IMapReport.ts
                 │   └── IColonyNote.ts
@@ -335,7 +340,19 @@ proteccion-animal/
 
 ## **7.2 Decisiones Técnicas de Implementación Cerradas**
 
+* **Enfoque funcional de 1 protectora:** Plataforma de gestión integral de una protectora de animales (catálogo propio de adopción, colonias felinas gestionadas por voluntarios/admin y recepción/difusión local de avisos ciudadanos de animales perdidos y avistamientos en el mapa).  
 * **Backend (Node.js \+ Express en TypeScript):** Código fuente escrito en TypeScript bajo `backend/src/` y compilado a `backend/dist/` (ignorado en Git). Inicialización en `app_init/server.ts` y `config_pipeline_express/configPipeline.ts`. Módulos organizados en `backend/src/modules/` (con `_shared_/`, `publicZone/` y `operationalZone/`). Acceso a PostgreSQL mediante el driver nativo `pg` encapsulado en `modules/_shared_/controllers/DbServices/PostGressDBService.ts` implementando `IDBService.ts`, manteniendo consultas SQL parametrizadas y transacciones explícitas (`BEGIN`, `COMMIT`, `ROLLBACK`) para los flujos atómicos de OD-02. Uso de `jsonwebtoken` (`JwtTokenService.ts`), `bcryptjs` (`PasswordHasherService.ts`) y modelos de dominio/Value Objects (`Email.ts`, `Password.ts`, `Id.ts`, `Fechas.ts`, `Texto.ts`, `ResponseAPI.ts`, `errors.ts`).  
 * **Frontend (Angular Standalone siguiendo convenciones de clase):** Configuración centralizada en `src/app_init/` (`app.config.ts`, `app.routes.ts` y rutas por módulo en `app_init/routes/adoptions/` y `app_init/routes/catColonies/` con sus `guards/`). Recursos públicos bajo `public/images/`. Módulos funcionales organizados bajo `src/modules/` (`_shared_/`, `auth/`, `adoptions/` y `catColonies/`) con separación explícita en `controllers/services/`, `models/` (incluyendo `formModels/`) y `views/` (componentes en `login-register/`, `catalog/`, `animal-detail/`, `my-requests/`, `admin-requests/` y `map-view/` con archivos `.ts`, `.html` y `.css` separados). Maquetación combinando Bootstrap 5 y CSS propio.  
+* **Gestión de estado modular (Slices en Angular):** Prohibido concentrar todo el estado en un único `state-global.service.ts` monolítico; el estado reactivo se divide en servicios especializados por dominio (`session-state.service.ts`, `adoption-state.service.ts` y `map-state.service.ts`).  
+* **Directivas estructurales para control de acceso y optimización del DOM:** Se implementará una única directiva estructural personalizada (`HasRoleDirective` con selector `*appHasRole` en `modules/_shared_/directives/has-role.directive.ts`) mediante inyección de `TemplateRef` y `ViewContainerRef` coordinada con `session-state.service.ts`, orientada exclusivamente a la autorización y control de acceso por rol (`USER`, `VOLUNTEER`, `ADMIN`) para incrustar la plantilla (`createEmbeddedView`) o retirarla del DOM (`clear()`) sin generar nodos residuales. Para evitar sobreingeniería y código innecesario, cualquier otra condición local de interfaz o flujo de interacción (como comprobar la disponibilidad de un animal `AVAILABLE`, la selección activa de elementos en listas o mapa, la apertura interactiva de formularios tras clic en el mapa o el control de estados de carga y error) se resolverá de forma exclusiva mediante el bloque de control `@if` nativo de Angular, quedando terminantemente prohibido crear directivas estructurales personalizadas adicionales para casuísticas puntuales.  
 * **Cartografía y Geolocalización:** Despliegue de Leaflet con OpenStreetMap (OSM) sin dependencia de API keys externas, capturando coordenadas `lat`/`lng` mediante clic interactivo en el mapa junto con el campo `address_label`.  
 * **Seguimiento y Control en PROGRESS.md:** Se mantiene en la raíz el archivo `PROGRESS.md` actualizado tras cada paso con tareas completadas y pendientes para asegurar trazabilidad frente al profesor y cumplir la regla anti-invención.
+
+## **7.3 Estándares de Angular Moderno y Teoría Aplicada (para Agentes de IA)**
+
+* **Estado y reactividad modular:** Usar `signal()` para estado mutable en los slices (`session-state.service.ts`, `adoption-state.service.ts`, `map-state.service.ts`), exponerlo con `.asReadonly()`, usar `computed()` para valores derivados, `linkedSignal()` para filtros dependientes entre sí (p. ej., especie \-\> raza/estado) y `effect()` únicamente para efectos secundarios reales (como sincronización con `localStorage`).  
+* **Comunicación e inyección de dependencias:** Usar siempre `input()` y `output()` \+ `emit()` para comunicación padre-hijo, e `inject()` en lugar de inyección por constructor en componentes, servicios, guards y resolvers.  
+* **Rutas, precarga y peticiones HTTP:** Usar `loadComponent` para carga diferida de rutas, `ResolveFn` cuando la vista requiera datos precargados antes de activarse (p. ej., detalle de animal o panel por rol), y `httpResource` para consultas reactivas vinculadas a señales.  
+* **Formularios y seguridad:** Usar Signal Forms (`form()`, validadores tipados, `FormField` / `FormRoot`) y `viewChild()` cuando se necesite referenciar nodos del DOM (como el contenedor de reCAPTCHA). Integrar reCAPTCHA en `login-register` y en formularios públicos sensibles (solicitud de adopción).  
+* **Plantillas, control de flujo y directivas:** Usar siempre `@if`, `@for` (obligatoriamente con `track` por ID) y `@switch`. Usar `NgClass` o clases dinámicas (`[class.xxx]`) para estados visuales (`AVAILABLE`, `ADOPTED`, `OPEN`, `RESOLVED`). Mantener `*appHasRole` (`HasRoleDirective`) exclusivamente para autorización transversal por rol y `@if` nativo para condiciones locales de UI.  
+* **Higiene de código y entornos:** Prohibido crear archivos vacíos, stubs sin implementar o servicios sin lógica. Prohibido dejar bloques de código comentado, imports sin uso o `console.log`. Importar siempre desde `environment.ts` (nunca importar `environment.development.ts` directamente en los servicios).

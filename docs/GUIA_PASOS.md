@@ -7,7 +7,13 @@
 * Prohibido inventar tablas, columnas, rutas o roles fuera de especificación.  
 * Prohibido exponer claves/secretos en el frontend o subir `.env` reales al repositorio.  
 * Prohibido que la IA ejecute comandos `git commit`, `git push` o modifique la configuración de Git.  
-* Al finalizar cada paso, actualizar obligatoriamente `PROGRESS.md` indicando qué está completado y qué queda pendiente.
+* Al finalizar cada paso, actualizar obligatoriamente `PROGRESS.md` indicando qué está completado y qué queda pendiente.  
+* Prohibido usar un `state-global.service.ts` monolítico: el estado reactivo debe dividirse modularmente en `session-state.service.ts`, `adoption-state.service.ts` y `map-state.service.ts`.  
+* Obligatorio emplear una única directiva estructural personalizada (`HasRoleDirective`, `*appHasRole` en `modules/_shared_/directives/has-role.directive.ts` con `TemplateRef`, `ViewContainerRef` y `session-state.service.ts`) exclusivamente para autorización transversal por rol, combinándose con `@if` nativo de Angular para todas las condiciones locales de estado de vista/formulario (disponibilidad del animal, elementos seleccionados, apertura de alta en mapa, carga/error). Prohibido crear directivas estructurales personalizadas adicionales para condiciones puntuales.  
+* **Estado y reactividad moderna en Angular:** Usar `signal()` y `.asReadonly()` en los servicios de estado modular (`session-state.service.ts`, `adoption-state.service.ts`, `map-state.service.ts`), `computed()` para valores derivados, `linkedSignal()` para filtros dependientes entre sí (p. ej., especie \-\> raza/estado) y `effect()` únicamente para efectos secundarios.  
+* **Comunicación, inyección y carga de datos:** Usar `input()`, `output()` \+ `emit()` para comunicación padre-hijo, `inject()` en lugar de constructores largos, `loadComponent` en rutas, `ResolveFn` cuando se requiera precarga antes de activar la vista y `httpResource` para consultas reactivas vinculadas a señales.  
+* **Formularios y seguridad:** Priorizar Signal Forms (`form()`, validadores, `FormField` / `FormRoot`) y `viewChild()` para referencias de plantilla (como reCAPTCHA en login-register y formularios públicos de adopción).  
+* **Plantillas, directivas e higiene de código:** Usar `@if`, `@for` (siempre con `track`) y `@switch`, además de `NgClass` o clases dinámicas para estados visuales. Prohibido dejar servicios vacíos/stubs, código comentado sin uso, imports huérfanos o importar `environment.development.ts` directamente en los servicios (importar siempre `environment.ts`).
 
 # **Fase 1 — Inicialización del Monorepo y Base de Datos PostgreSQL**
 
@@ -96,65 +102,66 @@
 
 ## **Paso 3.2 — Modelos, Servicios Compartidos, Interceptor y Guards por Zona**
 
-* **Objetivo:** Crear las interfaces TypeScript en `models/`, los servicios de comunicación HTTP y estado global en `_shared_/controllers/services/`, el servicio de autenticación y los Guards de ruta en `app_init/routes/`.  
+* **Objetivo:** Crear las interfaces TypeScript en `models/`, los servicios de comunicación HTTP en `_shared_/controllers/services/`, la directiva estructural personalizada `has-role.directive.ts` (`*appHasRole` con `@Input() appHasRole: string | string[]`, que lee el rol desde `session-state.service.ts` y ejecuta `viewContainer.createEmbeddedView(templateRef)` si coincide o `viewContainer.clear()` en caso contrario), el servicio de autenticación y estado modular de sesión en `auth/controllers/services/` (`session-state.service.ts`) y los Guards de ruta en `app_init/routes/`.  
 * **Archivos a crear:**  
   * `frontend/src/modules/_shared_/models/IResponseAPI.ts`  
-  * `frontend/src/modules/_shared_/controllers/services/api-backend.service.ts`, `state-global.service.ts`  
+  * `frontend/src/modules/_shared_/controllers/services/api-backend.service.ts`  
+  * `frontend/src/modules/_shared_/directives/has-role.directive.ts`  
   * `frontend/src/modules/auth/models/IUsuario.ts`, `frontend/src/modules/auth/models/formModels/IFormAuth.ts`  
-  * `frontend/src/modules/auth/controllers/services/auth.service.ts`  
+  * `frontend/src/modules/auth/controllers/services/auth.service.ts`, `session-state.service.ts`  
   * `frontend/src/app_init/routes/adoptions/guards/` y `frontend/src/app_init/routes/catColonies/guards/` (incluyendo `auth.guard.ts` y `role.guard.ts` \+ interceptor JWT en `app.config.ts`)  
 * **Criterio de verificación:** Comprobar que el token JWT se envía automáticamente en las cabeceras HTTP y que los Guards bloquean accesos según el rol (`USER`, `VOLUNTEER`, `ADMIN`).  
 * **Prompt exacto para ejecutar:**  
-  "Crea en `frontend/src/modules/_shared_/` los servicios `api-backend.service.ts`, `state-global.service.ts` y `IResponseAPI.ts`; en `frontend/src/modules/auth/` los modelos `IUsuario.ts`, `formModels/IFormAuth.ts` y `auth.service.ts`; y configura en `src/app_init/` el interceptor JWT y los Guards (`auth.guard.ts` y `role.guard.ts`) en `routes/adoptions/guards/` y `routes/catColonies/guards/`. Actualiza `PROGRESS.md`."
+  "Crea en `frontend/src/modules/_shared_/` el servicio `api-backend.service.ts`, el modelo `IResponseAPI.ts` y la directiva estructural personalizada `has-role.directive.ts` (`*appHasRole`) en `directives/` recibiendo `@Input() appHasRole: string | string[]`, consultando `session-state.service.ts` y aplicando `viewContainer.createEmbeddedView(templateRef)` o `viewContainer.clear()`; en `frontend/src/modules/auth/` los modelos `IUsuario.ts`, `formModels/IFormAuth.ts` y los servicios `auth.service.ts` y `session-state.service.ts` (prohibido usar un estado global monolítico); y configura en `src/app_init/` el interceptor JWT y los Guards (`auth.guard.ts` y `role.guard.ts`) en `routes/adoptions/guards/` y `routes/catColonies/guards/`. Actualiza `PROGRESS.md`."
 
 ## **Paso 3.3 — Navbar dinámico y pantallas de Login y Registro**
 
-* **Objetivo:** Construir el componente `navbar` en `_shared_/views/navbar/` adaptado al rol y la vista `login-register` en `auth/views/login-register/` (con archivos `.ts`, `.html` y `.css` separados).  
+* **Objetivo:** Construir el componente `navbar` en `_shared_/views/navbar/` usando `*appHasRole` en `navbar.html` para mostrar y eliminar del DOM los enlaces de navegación exclusivos según el rol (*"Mis solicitudes"* para `USER`, *"Gestión solicitudes"* para `ADMIN`, etc.) y la vista `login-register` en `auth/views/login-register/` (con archivos `.ts`, `.html` y `.css` separados).  
 * **Archivos a crear:**  
   * `frontend/src/modules/_shared_/views/navbar/navbar.ts`, `navbar.html`, `navbar.css`  
   * `frontend/src/modules/auth/views/login-register/login-register.ts`, `login-register.html`, `login-register.css`  
   * Actualización de `frontend/src/app_init/app.routes.ts`  
-* **Criterio de verificación:** Iniciar sesión con los 3 usuarios semilla (`USER`, `VOLUNTEER`, `ADMIN`) y comprobar que el navbar muestra solo las opciones permitidas para cada rol.  
+* **Criterio de verificación:** Iniciar sesión con los 3 usuarios semilla (`USER`, `VOLUNTEER`, `ADMIN`) y comprobar mediante inspección del DOM que `*appHasRole` incrusta o elimina del DOM los enlaces correspondientes a cada rol.  
 * **Prompt exacto para ejecutar:**  
-  "Crea el componente compartido `navbar` (`navbar.ts`, `navbar.html`, `navbar.css`) en `src/modules/_shared_/views/navbar/` y el componente `login-register` (`login-register.ts`, `login-register.html`, `login-register.css`) en `src/modules/auth/views/login-register/` usando Reactive Forms y Bootstrap 5 \+ CSS propio, enlazándolos en `src/app_init/app.routes.ts`. Actualiza `PROGRESS.md`."
+  "Crea el componente compartido `navbar` (`navbar.ts`, `navbar.html`, `navbar.css`) en `src/modules/_shared_/views/navbar/` usando la directiva `*appHasRole` en `navbar.html` para incluir/eliminar del DOM las opciones de navegación por rol (Mis solicitudes para USER, Gestión solicitudes para ADMIN, etc.), y el componente `login-register` (`login-register.ts`, `login-register.html`, `login-register.css`) en `src/modules/auth/views/login-register/` usando Reactive Forms y Bootstrap 5 \+ CSS propio, enlazándolos en `src/app_init/app.routes.ts`. Actualiza `PROGRESS.md`."
 
 # **Fase 4 — Frontend Angular: Adopciones, API de Razas, Mapa Leaflet y Panel Admin**
 
 ## **Paso 4.1 — Catálogo de Adopción, Detalle, Solicitudes y API Externa de Razas**
 
-* **Objetivo:** Implementar servicios e interfaces de adopciones, consumo de API externa de razas (Dog CEO / TheCatAPI con estados de carga y error) y las vistas de catálogo, detalle con formulario de solicitud (`USER`) y listado *"Mis solicitudes"*.  
+* **Objetivo:** Implementar servicios e interfaces de adopciones con el estado modular `adoption-state.service.ts`, consumo de API externa de razas (Dog CEO / TheCatAPI con estados de carga y error) y las vistas de catálogo, detalle y la presencia en el DOM del formulario de solicitud controlada mediante `*appHasRole="['USER']"` combinado con `@if (animal.status === 'AVAILABLE')`, además del listado *"Mis solicitudes"*.  
 * **Archivos a crear:**  
   * `frontend/src/modules/adoptions/models/IAnimal.ts`, `IAdoptionRequest.ts`  
-  * `frontend/src/modules/adoptions/controllers/services/animals.service.ts`, `adoptions.service.ts`, `breeds.service.ts`  
+  * `frontend/src/modules/adoptions/controllers/services/animals.service.ts`, `adoptions.service.ts`, `adoption-state.service.ts`, `breeds.service.ts`  
   * `frontend/src/modules/adoptions/views/catalog/catalog.ts`, `catalog.html`, `catalog.css`  
   * `frontend/src/modules/adoptions/views/animal-detail/animal-detail.ts`, `animal-detail.html`, `animal-detail.css`  
   * `frontend/src/modules/adoptions/views/my-requests/my-requests.ts`, `my-requests.html`, `my-requests.css`  
   * `frontend/src/app_init/routes/adoptions/adoptions.routes.ts`  
-* **Criterio de verificación:** Filtrar animales, abrir ficha de detalle con información de raza desde API externa (y verificar mensaje controlado si falla) y enviar una solicitud como `USER`.  
+* **Criterio de verificación:** Filtrar animales, abrir ficha de detalle con información de raza desde API externa y comprobar que el formulario de adopción solo se incrusta en el DOM cuando `*appHasRole` valida el rol `USER` y `@if` comprueba que el estado del animal es `AVAILABLE`, siendo eliminado del DOM en cualquier otro escenario.  
 * **Prompt exacto para ejecutar:**  
-  "Implementa el módulo `src/modules/adoptions/`: modelos `IAnimal.ts` e `IAdoptionRequest.ts`, servicios `animals.service.ts`, `adoptions.service.ts` y `breeds.service.ts` (API externa de razas con manejo limpio de carga y errores), vistas `catalog`, `animal-detail` (con formulario reactivo de solicitud para `USER`) y `my-requests` (cada una con `.ts`, `.html` y `.css`), y configura `src/app_init/routes/adoptions/adoptions.routes.ts`. Actualiza `PROGRESS.md`."
+  "Implementa el módulo `src/modules/adoptions/`: modelos `IAnimal.ts` e `IAdoptionRequest.ts`, servicios `animals.service.ts`, `adoptions.service.ts`, `adoption-state.service.ts` y `breeds.service.ts` (API externa de razas con manejo limpio de carga y errores), vistas `catalog`, `animal-detail` y `my-requests` (cada una con `.ts`, `.html` y `.css`), combinando en `animal-detail` la directiva `*appHasRole="['USER']"` con `@if (animal.status === 'AVAILABLE')` para incrustar/desincrustar del DOM el formulario reactivo de adopción, y configura `src/app_init/routes/adoptions/adoptions.routes.ts`. Actualiza `PROGRESS.md`."
 
 ## **Paso 4.2 — Gestión de Animales y Aprobación de Solicitudes para ADMIN (OD-02)**
 
-* **Objetivo:** Incorporar en el módulo de adopciones las vistas protegidas por `roleGuard(['ADMIN'])` para gestionar fichas de animales y revisar/aprobar/rechazar solicitudes viendo el cierre automático del resto al aprobar.  
+* **Objetivo:** Incorporar en el módulo de adopciones las vistas protegidas por `roleGuard(['ADMIN'])` para gestionar fichas de animales y revisar/aprobar/rechazar solicitudes, usando `*appHasRole="['ADMIN']"` combinado con `@if` (según la solicitud seleccionada) para controlar la presencia en el DOM del panel de resolución y visualizando el cierre automático del resto al aprobar.  
 * **Archivos a crear:**  
   * `frontend/src/modules/adoptions/views/admin-requests/admin-requests.ts`, `admin-requests.html`, `admin-requests.css`  
   * Actualización de `frontend/src/app_init/routes/adoptions/adoptions.routes.ts`  
-* **Criterio de verificación:** Aprobar una solicitud como `ADMIN` y verificar en pantalla que el animal pasa a `ADOPTED` y las demás solicitudes abiertas pasan a `CLOSED`.  
+* **Criterio de verificación:** Comprobar que en `admin-requests` el panel de resolución se incrusta o elimina del DOM mediante la combinación de `*appHasRole="['ADMIN']"` y `@if` sobre la solicitud seleccionada, y que al aprobar una solicitud el animal pasa a `ADOPTED` cerrando el resto en `CLOSED`.  
 * **Prompt exacto para ejecutar:**  
-  "Crea la vista `admin-requests` (`admin-requests.ts`, `admin-requests.html`, `admin-requests.css`) en `src/modules/adoptions/views/` protegida por `roleGuard(['ADMIN'])` en `adoptions.routes.ts` para revisar, aprobar o rechazar solicitudes (`PENDING` \-\> `IN_REVIEW` \-\> `APPROVED`/`REJECTED`), reflejando el cambio del animal a `ADOPTED` y el cierre (`CLOSED`) del resto de solicitudes al aprobar. Actualiza `PROGRESS.md`."
+  "Crea la vista `admin-requests` (`admin-requests.ts`, `admin-requests.html`, `admin-requests.css`) en `src/modules/adoptions/views/` protegida por `roleGuard(['ADMIN'])` en `adoptions.routes.ts` para revisar, aprobar o rechazar solicitudes (`PENDING` \-\> `IN_REVIEW` \-\> `APPROVED`/`REJECTED`), combinando `*appHasRole="['ADMIN']"` con `@if (selectedRequest)` para incrustar/desincrustar del DOM el panel de resolución, reflejando el cambio del animal a `ADOPTED` y el cierre (`CLOSED`) del resto al aprobar. Actualiza `PROGRESS.md`."
 
 ## **Paso 4.3 — Mapa Interactivo Leaflet \+ OSM, Alta de Reportes y Seguimiento de Colonias**
 
-* **Objetivo:** Implementar el módulo `catColonies` con Leaflet \+ OpenStreetMap, filtros por tipo y estado, formulario de reporte capturando coordenadas con clic en el mapa \+ `address_label`, cierre como `RESOLVED` y notas de seguimiento para `VOLUNTEER` y `ADMIN`.  
+* **Objetivo:** Implementar el módulo `catColonies` con Leaflet \+ OpenStreetMap, el estado modular `map-state.service.ts`, filtros por tipo y estado, y controlar la presencia en el DOM del formulario de alta mediante `@if` (activación por clic en mapa) y del panel de notas de colonias combinando `*appHasRole="['VOLUNTEER', 'ADMIN']"` con `@if` (colonia seleccionada).  
 * **Archivos a crear:**  
   * `frontend/src/modules/catColonies/models/IMapReport.ts`, `IColonyNote.ts`  
-  * `frontend/src/modules/catColonies/controllers/services/map-reports.service.ts`  
+  * `frontend/src/modules/catColonies/controllers/services/map-reports.service.ts`, `map-state.service.ts`  
   * `frontend/src/modules/catColonies/views/map-view/map-view.ts`, `map-view.html`, `map-view.css`  
   * `frontend/src/app_init/routes/catColonies/catColonies.routes.ts`  
-* **Criterio de verificación:** Crear un reporte haciendo clic en el mapa, filtrarlo por tipo/estado, marcarlo como `RESOLVED` y añadir una nota de seguimiento como `VOLUNTEER`.  
+* **Criterio de verificación:** Crear un reporte verificando que el formulario solo existe en el DOM al activarse el alta por clic mediante `@if`, y comprobar que el panel de notas solo se incrusta estructuralmente cuando `*appHasRole` valida el rol `VOLUNTEER` o `ADMIN` y `@if` detecta una colonia activa seleccionada.  
 * **Prompt exacto para ejecutar:**  
-  "Implementa el módulo `src/modules/catColonies/`: modelos `IMapReport.ts` e `IColonyNote.ts`, servicio `map-reports.service.ts`, vista `map-view` (`map-view.ts`, `map-view.html`, `map-view.css`) con Leaflet \+ OpenStreetMap (filtros por tipo y estado, alta mediante clic en mapa \+ `address_label`, cambio de estado a `RESOLVED` y panel de notas visible solo para `VOLUNTEER` y `ADMIN`) y rutas en `src/app_init/routes/catColonies/catColonies.routes.ts`. Actualiza `PROGRESS.md`."
+  "Implementa el módulo `src/modules/catColonies/`: modelos `IMapReport.ts` e `IColonyNote.ts`, servicios `map-reports.service.ts` y `map-state.service.ts`, vista `map-view` (`map-view.ts`, `map-view.html`, `map-view.css`) con Leaflet \+ OpenStreetMap usando `@if` para incrustar/desincrustar del DOM el formulario de alta (por activación de clic en mapa) y combinando `*appHasRole="['VOLUNTEER', 'ADMIN']"` con `@if (selectedColony)` para el panel de notas de seguimiento, con rutas en `src/app_init/routes/catColonies/catColonies.routes.ts`. Actualiza `PROGRESS.md`."
 
 ## **Paso 4.4 — Revisión Final de Integración, Seguridad y Documentación para Entrega**
 
