@@ -16,4 +16,4 @@ Esquema V2 y datos de prueba verificados en PostgreSQL (base `proteccion_animal_
 
 Todavía no hay instrucciones de arranque de la aplicación verificadas. Las cuentas ficticias se describen en seed.sql; no usarlas fuera de desarrollo/pruebas. No almacenar secretos en Git; usar `backend/.env.example` como plantilla cuando exista. No usar datos de prueba en producción.
 
-Documentación explicativa (la instalación SQL vigente es la del repositorio; las notas anteriores de Drive sobre migraciones han quedado superadas): [Arquitectura V2 en Drive](https://docs.google.com/document/d/1NR07d3p2AgHhCLlabDtP7cItmcr_saEt1uH9aVizYSY/edit) y [Guía V2 en Drive](https://docs.google.com/document/d/17kTqpYCLU5KnzsmyEwQjExTYmBF3pQbOAp82hjOX51U/edit).
+
