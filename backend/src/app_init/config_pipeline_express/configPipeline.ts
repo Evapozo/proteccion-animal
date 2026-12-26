@@ -4,7 +4,7 @@ import type { IDBService } from '../../modules/_shared_/controllers/DbServices/I
 import { AppError } from '../../modules/_shared_/models/errors.js';
 import type { ApiErrorBody, ApiSuccessBody } from '../../modules/_shared_/models/ResponseAPI.js';
 
-const JSON_BODY_LIMIT = '32kiB';
+const JSON_BODY_LIMIT = 32 * 1024;
 
 function isBodyParserError(error: unknown): boolean {
   return (
@@ -16,14 +16,17 @@ function isBodyParserError(error: unknown): boolean {
 }
 
 export function createApp(db: IDBService): Express {
-  const app = express();
-  app.disable('x-powered-by');
-  app.use(helmet());
-  app.use(express.json({ limit: JSON_BODY_LIMIT, strict: true }));
-  app.use('/api', (_req: Request, res: Response, next: NextFunction) => {
-    res.setHeader('Cache-Control', 'no-store');
-    next();
-  });
+    const app = express();
+
+    app.disable('x-powered-by');
+    app.use(helmet());
+
+    app.use('/api', (_req: Request, res: Response, next: NextFunction) => {
+        res.setHeader('Cache-Control', 'no-store');
+        next();
+    });
+
+    app.use(express.json({ limit: JSON_BODY_LIMIT, strict: true }));
 
   app.get('/api/health', async (_req: Request, res: Response) => {
     try {

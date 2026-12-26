@@ -52,9 +52,19 @@ const envSchema = z
       .refine((value) => value.startsWith('postgresql://') || value.startsWith('postgres://'), 'Protocolo inválido')
       .refine((value) => !/[<>]/.test(value), 'Marcador sin sustituir')
       .refine((value) => {
-        const url = new URL(value);
-        return url.hostname.length > 0 && url.pathname.length > 1 && url.username.length > 0 && url.password.length > 0;
-      }, 'Credenciales o base de datos ausentes'),
+        try {
+          const url = new URL(value);
+
+          return (
+            url.hostname.length > 0 &&
+            url.pathname.length > 1 &&
+            url.username.length > 0 &&
+            url.password.length > 0
+          );
+        } catch {
+          return false;
+        }
+      }, 'URL de conexión inválida o credenciales ausentes'),
     DB_POOL_MAX: positiveInt(10, 100),
     DB_CONNECTION_TIMEOUT_MS: positiveInt(5000, 60000),
     DB_IDLE_TIMEOUT_MS: positiveInt(30000, 600000),
