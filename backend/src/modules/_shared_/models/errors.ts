@@ -10,3 +10,10 @@ export class AppError extends Error {
     this.name = 'AppError';
   }
 }
+
+export class RateLimitError extends AppError {
+  constructor(public readonly retryAfterSeconds: number) {
+    super(429, 'RATE_LIMITED', 'Demasiadas solicitudes');
+    this.name = 'RateLimitError';
+  }
+}

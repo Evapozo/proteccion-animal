@@ -14,8 +14,8 @@ export function getTestDbConfig(): DbConfig {
     new URL('/proteccion_animal_test', config.db.connectionString).toString();
   const url = new URL(target);
   const databaseName = decodeURIComponent(url.pathname.replace(/^\//, ''));
-  if (!databaseName.endsWith('_test') || databaseName === 'proteccion_animal_dev') {
-    throw new Error('Las pruebas de integración requieren una base aislada *_test');
+  if (databaseName !== 'proteccion_animal_test') {
+    throw new Error('Las pruebas de integración requieren la base aislada proteccion_animal_test');
   }
   return {
     connectionString: url.toString(),
@@ -30,7 +30,7 @@ export async function createTestDb(): Promise<TestDbContext> {
   const db = new PostgresDBService(getTestDbConfig());
   const result = await db.query<{ name: string }>('SELECT current_database() AS name');
   const databaseName = result.rows[0]?.name ?? '';
-  if (!databaseName.endsWith('_test')) {
+  if (databaseName !== 'proteccion_animal_test') {
     await db.close();
     throw new Error('Destino de pruebas no aislado');
   }

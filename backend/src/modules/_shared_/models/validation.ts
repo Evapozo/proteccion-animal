@@ -1,0 +1,84 @@
+import type { ZodType } from 'zod';
+import { AppError } from './errors.js';
+
+export class InvalidJsonBodyError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'InvalidJsonBodyError';
+  }
+}
+
+export class DuplicateJsonKeyError extends InvalidJsonBodyError {
+  constructor() {
+    super('Clave JSON duplicada');
+    this.name = 'DuplicateJsonKeyError';
+  }
+}
+
+/** Valida el JSON y detecta claves repetidas en cada objeto. */
+export function assertUniqueJsonKeys(text: string): void {
+  try {
+    JSON.parse(text);
+  } catch {
+    throw new InvalidJsonBodyError('JSON malformado');
+  }
+
+  const stack: (Set<string> | null)[] = [];
+
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+
+    if (char === '{') {
+      stack.push(new Set<string>());
+    } else if (char === '[') {
+      stack.push(null);
+    } else if (char === '}' || char === ']') {
+      stack.pop();
+    } else if (char === '"') {
+      const start = i;
+
+      i++;
+
+      while (i < text.length) {
+        if (text[i] === '\\') {
+          i += 2;
+          continue;
+        }
+
+        if (text[i] === '"') {
+          break;
+        }
+
+        i++;
+      }
+
+      let next = i + 1;
+
+      while (next < text.length && /\s/.test(text[next] ?? '')) {
+        next++;
+      }
+
+      const keys = stack[stack.length - 1];
+
+      if (text[next] === ':' && keys instanceof Set) {
+        const key = JSON.parse(text.slice(start, i + 1)) as string;
+
+        if (keys.has(key)) {
+          throw new DuplicateJsonKeyError();
+        }
+
+        keys.add(key);
+      }
+    }
+  }
+}
+
+export function parseStrict<T>(schema: ZodType<T>, body: unknown): T {
+  const result = schema.safeParse(body);
+
+  if (!result.success) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Datos inválidos');
+  }
+
+  return result.data;
+}

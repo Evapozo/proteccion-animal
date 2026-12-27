@@ -1,4 +1,4 @@
-import { Client, type PoolClient } from 'pg';
+import { Client, DatabaseError, type PoolClient } from 'pg';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestDb, getTestDbConfig, type TestDbContext } from '../helpers/testDb.js';
@@ -29,15 +29,12 @@ async function sqlStateOf(
     if (error instanceof Error && error.message === ROLLBACK_SENTINEL) {
       return undefined;
     }
-    if (
-      typeof error === 'object' &&
-      error !== null &&
-      'code' in error &&
-      typeof error.code === 'string'
-    ) {
+    // Solo SQLSTATE de PostgreSQL: cualquier otro fallo (red, cliente, lógica)
+    // se propaga para no enmascararlo como restricción cumplida o sonda exitosa.
+    if (error instanceof DatabaseError) {
       return error.code;
     }
-    return undefined;
+    throw error;
   }
 }
 

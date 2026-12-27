@@ -31,6 +31,50 @@ describe('loadConfig', () => {
     expect(config.auth.jwtSecret).toBe(JWT);
     expect(config.auth.csrfSecret).not.toBe(config.auth.jwtSecret);
     expect(config.testDatabaseUrl).toBeUndefined();
+    expect(config.auth.appOrigin).toBe('http://127.0.0.1:3000');
+    expect(config.auth.captcha.scoreThreshold).toBe(0.5);
+    expect(config.auth.captcha.allowedHostname).toBe('127.0.0.1');
+    expect(config.auth.rateLimit.loginAccountMaxFailures).toBe(5);
+    expect(config.auth.rateLimit.loginIpMax).toBe(30);
+    expect(config.auth.rateLimit.registerIpMax).toBe(5);
+  });
+
+  it('exige APP_ORIGIN https y claves CAPTCHA en producción sin volcar valores', () => {
+    expect(() => loadConfig({ ...validEnv(), NODE_ENV: 'production' })).toThrow(/APP_ORIGIN/);
+    const production = {
+      ...validEnv(),
+      NODE_ENV: 'production',
+      APP_ORIGIN: 'https://proteccion.test',
+      GOOGLE_PROJECT_ID: 'proyecto-demo',
+      GOOGLE_API_KEY: 'clave-demo',
+      GOOGLE_RECAPTCHA_SITE_KEY: 'sitio-demo',
+      CAPTCHA_SCORE_THRESHOLD: '0.7',
+    };
+    const config = loadConfig(production);
+    expect(config.auth.appOrigin).toBe('https://proteccion.test');
+    expect(config.auth.captcha.scoreThreshold).toBe(0.7);
+    expect(config.auth.captcha.allowedHostname).toBe('proteccion.test');
+    expect(() => loadConfig({ ...production, APP_ORIGIN: 'http://proteccion.test' })).toThrow(
+      /APP_ORIGIN/,
+    );
+  });
+
+  it('rechaza umbral de puntuación y hostname CAPTCHA inválidos sin exponer secretos', () => {
+    for (const [key, value] of [
+      ['CAPTCHA_SCORE_THRESHOLD', '1.5'],
+      ['CAPTCHA_ALLOWED_HOSTNAME', 'https://proteccion.test/'],
+      ['APP_ORIGIN', 'https://proteccion.test/ruta'],
+    ] as const) {
+      try {
+        loadConfig({ ...validEnv(), [key]: value });
+        expect.unreachable();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : '';
+        expect(message).toContain(key);
+        expect(message).not.toContain(JWT);
+        expect(message).not.toContain(CSRF);
+      }
+    }
   });
 
   it('rechaza secretos ausentes o cortos sin volcar valores', () => {

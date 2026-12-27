@@ -5,7 +5,7 @@ import { PostgresDBService } from '../modules/_shared_/controllers/DbServices/Po
 async function main(): Promise<void> {
   const config = loadConfig();
   const db = new PostgresDBService(config.db);
-  const app = createApp(db);
+  const app = createApp(db, { config });
 
   const server = app.listen(config.port, config.host, () => {
     console.info(`Backend escuchando en http://${config.host}:${config.port}`);

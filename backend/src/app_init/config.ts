@@ -22,6 +22,22 @@ export interface AppConfig {
     readonly csrfSecret: string;
     readonly issuer: string;
     readonly audience: string;
+    readonly appOrigin: string;
+    readonly captcha: {
+      readonly projectId?: string;
+      readonly apiKey?: string;
+      readonly siteKey?: string;
+      readonly allowedHostname: string;
+      readonly scoreThreshold: number;
+      readonly expectedAction?: string;
+      readonly timeoutMs: number;
+    };
+    readonly rateLimit: {
+      readonly loginIpMax: number;
+      readonly loginAccountMaxFailures: number;
+      readonly registerIpMax: number;
+      readonly windowMs: number;
+    };
   };
 }
 
@@ -87,11 +103,90 @@ const envSchema = z
     CSRF_SECRET: secret,
     AUTH_ISSUER: z.string().trim().min(1).default('proteccion-animal'),
     AUTH_AUDIENCE: z.string().trim().min(1).default('proteccion-animal-web'),
+    APP_ORIGIN: z
+      .string()
+      .trim()
+      .url()
+      .refine((value) => {
+        try {
+          const url = new URL(value);
+          return (
+            (url.protocol === 'http:' || url.protocol === 'https:') &&
+            url.pathname === '/' &&
+            url.search === '' &&
+            url.hash === ''
+          );
+        } catch {
+          return false;
+        }
+      }, 'Origen inválido')
+      .optional(),
+    CAPTCHA_ALLOWED_HOSTNAME: z
+      .string()
+      .trim()
+      .min(1)
+      .max(253)
+      .regex(/^[a-z0-9.-]+$/i, 'Hostname inválido')
+      .optional(),
+    CAPTCHA_SCORE_THRESHOLD: z
+      .string()
+      .regex(/^(0(\.\d+)?|1(\.0+)?)$/)
+      .default('0.5')
+      .transform(Number)
+      .pipe(z.number().min(0).max(1)),
+    CAPTCHA_EXPECTED_ACTION: z.string().trim().min(1).max(100).optional(),
+    CAPTCHA_TIMEOUT_MS: positiveInt(5000, 15000),
+    GOOGLE_PROJECT_ID: z
+      .string()
+      .trim()
+      .min(1)
+      .max(255)
+      .refine((v) => !/[<>]/.test(v))
+      .optional(),
+    GOOGLE_API_KEY: z
+      .string()
+      .trim()
+      .min(1)
+      .max(512)
+      .refine((v) => !/[<>]/.test(v))
+      .optional(),
+    GOOGLE_RECAPTCHA_SITE_KEY: z
+      .string()
+      .trim()
+      .min(1)
+      .max(512)
+      .refine((v) => !/[<>]/.test(v))
+      .optional(),
+    LOGIN_IP_MAX: positiveInt(30, 1000),
+    LOGIN_ACCOUNT_MAX_FAILURES: positiveInt(5, 100),
+    REGISTER_IP_MAX: positiveInt(5, 100),
+    AUTH_RATE_WINDOW_MS: positiveInt(900000, 3600000),
   })
   .strict()
   .refine((env) => env.JWT_SECRET !== env.CSRF_SECRET, {
     path: ['CSRF_SECRET'],
     message: 'Debe ser independiente de JWT_SECRET',
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV !== 'production') return;
+    const missing: string[] = [];
+    if (env.APP_ORIGIN === undefined || !env.APP_ORIGIN.startsWith('https://')) {
+      missing.push('APP_ORIGIN(https)');
+    }
+    for (const key of [
+      'GOOGLE_PROJECT_ID',
+      'GOOGLE_API_KEY',
+      'GOOGLE_RECAPTCHA_SITE_KEY',
+    ] as const) {
+      if (env[key] === undefined) missing.push(key);
+    }
+    if (missing.length > 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['APP_ORIGIN'],
+        message: `Requerido en producción: ${missing.join(', ')}`,
+      });
+    }
   });
 
 const ALLOWED_ENV_KEYS = [
@@ -108,6 +203,18 @@ const ALLOWED_ENV_KEYS = [
   'CSRF_SECRET',
   'AUTH_ISSUER',
   'AUTH_AUDIENCE',
+  'APP_ORIGIN',
+  'CAPTCHA_ALLOWED_HOSTNAME',
+  'CAPTCHA_SCORE_THRESHOLD',
+  'CAPTCHA_EXPECTED_ACTION',
+  'CAPTCHA_TIMEOUT_MS',
+  'GOOGLE_PROJECT_ID',
+  'GOOGLE_API_KEY',
+  'GOOGLE_RECAPTCHA_SITE_KEY',
+  'LOGIN_IP_MAX',
+  'LOGIN_ACCOUNT_MAX_FAILURES',
+  'REGISTER_IP_MAX',
+  'AUTH_RATE_WINDOW_MS',
 ] as const;
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -160,6 +267,27 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       csrfSecret: e.CSRF_SECRET,
       issuer: e.AUTH_ISSUER,
       audience: e.AUTH_AUDIENCE,
+      appOrigin: e.APP_ORIGIN ?? 'http://127.0.0.1:3000',
+      captcha: {
+        ...(e.GOOGLE_PROJECT_ID === undefined ? {} : { projectId: e.GOOGLE_PROJECT_ID }),
+        ...(e.GOOGLE_API_KEY === undefined ? {} : { apiKey: e.GOOGLE_API_KEY }),
+        ...(e.GOOGLE_RECAPTCHA_SITE_KEY === undefined
+          ? {}
+          : { siteKey: e.GOOGLE_RECAPTCHA_SITE_KEY }),
+        allowedHostname:
+          e.CAPTCHA_ALLOWED_HOSTNAME ?? new URL(e.APP_ORIGIN ?? 'http://127.0.0.1:3000').hostname,
+        scoreThreshold: e.CAPTCHA_SCORE_THRESHOLD,
+        ...(e.CAPTCHA_EXPECTED_ACTION === undefined
+          ? {}
+          : { expectedAction: e.CAPTCHA_EXPECTED_ACTION }),
+        timeoutMs: e.CAPTCHA_TIMEOUT_MS,
+      },
+      rateLimit: {
+        loginIpMax: e.LOGIN_IP_MAX,
+        loginAccountMaxFailures: e.LOGIN_ACCOUNT_MAX_FAILURES,
+        registerIpMax: e.REGISTER_IP_MAX,
+        windowMs: e.AUTH_RATE_WINDOW_MS,
+      },
     },
   };
 }
