@@ -16,17 +16,17 @@ function isBodyParserError(error: unknown): boolean {
 }
 
 export function createApp(db: IDBService): Express {
-    const app = express();
+  const app = express();
 
-    app.disable('x-powered-by');
-    app.use(helmet());
+  app.disable('x-powered-by');
+  app.use(helmet());
 
-    app.use('/api', (_req: Request, res: Response, next: NextFunction) => {
-        res.setHeader('Cache-Control', 'no-store');
-        next();
-    });
+  app.use('/api', (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
 
-    app.use(express.json({ limit: JSON_BODY_LIMIT, strict: true }));
+  app.use(express.json({ limit: JSON_BODY_LIMIT, strict: true }));
 
   app.get('/api/health', async (_req: Request, res: Response) => {
     try {
@@ -60,7 +60,9 @@ export function createApp(db: IDBService): Express {
       return;
     }
     // Sin stack, SQL ni detalles del error: nunca exponer información interna.
-    const body: ApiErrorBody = { error: { code: 'INTERNAL_ERROR', message: 'Error interno del servidor' } };
+    const body: ApiErrorBody = {
+      error: { code: 'INTERNAL_ERROR', message: 'Error interno del servidor' },
+    };
     res.status(500).json(body);
   });
 

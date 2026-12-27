@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { loadConfig } from '../../src/app_init/config.js';
+
+const JWT = 'j'.repeat(40);
+const CSRF = 'c'.repeat(40);
+
+function validEnv(): NodeJS.ProcessEnv {
+  return {
+    NODE_ENV: 'test',
+    HOST: '127.0.0.1',
+    PORT: '3000',
+    DATABASE_URL: 'postgresql://user:pass@127.0.0.1:5432/proteccion_animal_test',
+    DB_POOL_MAX: '2',
+    DB_CONNECTION_TIMEOUT_MS: '1000',
+    DB_IDLE_TIMEOUT_MS: '2000',
+    DB_STATEMENT_TIMEOUT_MS: '3000',
+    JWT_SECRET: JWT,
+    CSRF_SECRET: CSRF,
+    AUTH_ISSUER: 'proteccion-animal',
+    AUTH_AUDIENCE: 'proteccion-animal-web',
+  };
+}
+
+describe('loadConfig', () => {
+  it('acepta un entorno válido y expone la configuración tipada', () => {
+    const config = loadConfig(validEnv());
+    expect(config.nodeEnv).toBe('test');
+    expect(config.port).toBe(3000);
+    expect(config.db.max).toBe(2);
+    expect(config.db.statementTimeoutMillis).toBe(3000);
+    expect(config.auth.jwtSecret).toBe(JWT);
+    expect(config.auth.csrfSecret).not.toBe(config.auth.jwtSecret);
+    expect(config.testDatabaseUrl).toBeUndefined();
+  });
+
+  it('rechaza secretos ausentes o cortos sin volcar valores', () => {
+    const env = { ...validEnv(), JWT_SECRET: 'corto' };
+    try {
+      loadConfig(env);
+      expect.unreachable();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      expect(message).toContain('JWT_SECRET');
+      expect(message).not.toContain('corto');
+      expect(message).not.toContain(CSRF);
+    }
+  });
+
+  it('rechaza secretos idénticos', () => {
+    const env = { ...validEnv(), CSRF_SECRET: JWT };
+    expect(() => loadConfig(env)).toThrow(/CSRF_SECRET/);
+  });
+
+  it('rechaza DATABASE_URL ausente, marcadores o esquema no postgres', () => {
+    for (const value of [
+      undefined,
+      'postgresql://<u>:<p>@127.0.0.1:5432/proteccion_animal_test',
+      'mysql://a:b@host/db',
+    ]) {
+      expect(() => loadConfig({ ...validEnv(), DATABASE_URL: value })).toThrow(/DATABASE_URL/);
+    }
+  });
+
+  it('rechaza Puerto y límites no numéricos o fuera de rango', () => {
+    for (const [key, value] of [
+      ['PORT', 'abc'],
+      ['PORT', '70000'],
+      ['DB_POOL_MAX', '0'],
+      ['DB_POOL_MAX', '101'],
+    ] as const) {
+      expect(() => loadConfig({ ...validEnv(), [key]: value })).toThrow(new RegExp(key));
+    }
+  });
+
+  it('no incluye secretos en el mensaje de error aunque otra variable falle', () => {
+    const env = { ...validEnv(), PORT: 'invalid' };
+    try {
+      loadConfig(env);
+      expect.unreachable();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      expect(message).toContain('PORT');
+      expect(message).not.toContain(JWT);
+      expect(message).not.toContain(CSRF);
+    }
+  });
+});

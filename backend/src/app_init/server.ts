@@ -37,6 +37,8 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  console.error(`Arranque fallido: ${error instanceof Error ? error.message : 'error desconocido'}`);
+  console.error(
+    `Arranque fallido: ${error instanceof Error ? error.message : 'error desconocido'}`,
+  );
   process.exit(1);
 });

@@ -16,6 +16,7 @@ export interface AppConfig {
   readonly host: string;
   readonly port: number;
   readonly db: DbConfig;
+  readonly testDatabaseUrl?: string;
   readonly auth: {
     readonly jwtSecret: string;
     readonly csrfSecret: string;
@@ -49,7 +50,10 @@ const envSchema = z
       .string()
       .trim()
       .url()
-      .refine((value) => value.startsWith('postgresql://') || value.startsWith('postgres://'), 'Protocolo inválido')
+      .refine(
+        (value) => value.startsWith('postgresql://') || value.startsWith('postgres://'),
+        'Protocolo inválido',
+      )
       .refine((value) => !/[<>]/.test(value), 'Marcador sin sustituir')
       .refine((value) => {
         try {
@@ -69,6 +73,16 @@ const envSchema = z
     DB_CONNECTION_TIMEOUT_MS: positiveInt(5000, 60000),
     DB_IDLE_TIMEOUT_MS: positiveInt(30000, 600000),
     DB_STATEMENT_TIMEOUT_MS: positiveInt(5000, 60000),
+    TEST_DATABASE_URL: z
+      .string()
+      .trim()
+      .url()
+      .refine(
+        (value) => value.startsWith('postgresql://') || value.startsWith('postgres://'),
+        'Protocolo inválido',
+      )
+      .refine((value) => !/[<>]/.test(value), 'Marcador sin sustituir')
+      .optional(),
     JWT_SECRET: secret,
     CSRF_SECRET: secret,
     AUTH_ISSUER: z.string().trim().min(1).default('proteccion-animal'),
@@ -85,6 +99,7 @@ const ALLOWED_ENV_KEYS = [
   'HOST',
   'PORT',
   'DATABASE_URL',
+  'TEST_DATABASE_URL',
   'DB_POOL_MAX',
   'DB_CONNECTION_TIMEOUT_MS',
   'DB_IDLE_TIMEOUT_MS',
@@ -97,12 +112,18 @@ const ALLOWED_ENV_KEYS = [
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (env === process.env) {
-    const loaded = dotenv.config({ path: path.resolve(moduleDir, '../../.env'), override: false, quiet: true });
+    const loaded = dotenv.config({
+      path: path.resolve(moduleDir, '../../.env'),
+      override: false,
+      quiet: true,
+    });
     const unknown = Object.keys(loaded.parsed ?? {}).filter(
       (key) => !(ALLOWED_ENV_KEYS as readonly string[]).includes(key),
     );
     if (unknown.length > 0) {
-      throw new Error(`Configuración de entorno inválida: claves no reconocidas en .env: ${unknown.join(', ')}`);
+      throw new Error(
+        `Configuración de entorno inválida: claves no reconocidas en .env: ${unknown.join(', ')}`,
+      );
     }
   }
 
@@ -114,8 +135,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
 
   const parsed = envSchema.safeParse(source);
   if (!parsed.success) {
-    const fields = parsed.error
-      .issues.map((issue) => `${issue.path.join('.') || 'raíz'}(${issue.code})`)
+    const fields = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || 'raíz'}(${issue.code})`)
       .join(', ');
     // Nunca incluir valores recibidos: pueden contener credenciales o secretos.
     throw new Error(`Configuración de entorno inválida: ${fields}`);
@@ -133,6 +154,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       idleTimeoutMillis: e.DB_IDLE_TIMEOUT_MS,
       statementTimeoutMillis: e.DB_STATEMENT_TIMEOUT_MS,
     },
+    ...(e.TEST_DATABASE_URL === undefined ? {} : { testDatabaseUrl: e.TEST_DATABASE_URL }),
     auth: {
       jwtSecret: e.JWT_SECRET,
       csrfSecret: e.CSRF_SECRET,
