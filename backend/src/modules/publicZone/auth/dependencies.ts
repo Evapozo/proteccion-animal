@@ -3,7 +3,9 @@ import type { IDBService } from '../../_shared_/db/IDBService.js';
 import { CsrfService } from '../../_shared_/services/CsrfService.js';
 import { RateLimiter } from '../../_shared_/services/RateLimiter.js';
 import { AuthController } from './controllers/AuthController.js';
+import { UsersController } from './controllers/UsersController.js';
 import { AuthService } from './services/AuthService.js';
+import { UsersService } from './services/UsersService.js';
 import { RecaptchaEnterpriseService, type CaptchaService } from './services/CaptchaService.js';
 import { JwtTokenService } from './services/JwtTokenService.js';
 import { PasswordHasherService } from './services/PasswordHasherService.js';
@@ -13,7 +15,9 @@ export interface AuthDependencies {
   readonly csrfService: CsrfService;
   readonly jwtTokenService: JwtTokenService;
   readonly authService: AuthService;
+  readonly usersService: UsersService;
   readonly controller: AuthController;
+  readonly usersController: UsersController;
 }
 
 export function createAuthDependencies(
@@ -35,6 +39,15 @@ export function createAuthDependencies(
     limiter,
     config,
   );
+  const usersService = new UsersService(users, db);
   const controller = new AuthController(authService, jwtTokenService, csrfService, config);
-  return { csrfService, jwtTokenService, authService, controller };
+  const usersController = new UsersController(usersService);
+  return {
+    csrfService,
+    jwtTokenService,
+    authService,
+    usersService,
+    controller,
+    usersController,
+  };
 }

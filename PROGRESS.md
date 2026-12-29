@@ -11,11 +11,12 @@
 | 1.3 | VERIFICADO: config estricta, pool/transacciones y `/api/health` 200 con `proteccion_animal_dev`; `npm ci`/typecheck/build/dev/start OK. Ver registro 26/12/2026. |
 | 1.4 | VERIFICADO (con pendientes S03 declarados abajo): Vitest/Supertest, ESLint/Prettier, DB `_test` aislada y 27 pruebas reales. |
 | 2.1 | VERIFICADO (con pendientes ADR-014 declarados abajo): auth, cookies/JWT/CSRF, CAPTCHA Enterprise checkbox, rate limit, bcryptjs y A01–A05 |
+| 2.1.1 | VERIFICADO: administración de usuarios por ADMIN (`GET /api/users`, `PATCH /api/users/:id`), último ADMIN protegido con bloqueo advisory transaccional y concurrencia real, A06 completo |
 | 2.2–2.4 | PENDIENTE: API de dominio |
 | 3.1–3.3 | PENDIENTE: frontend base |
 | 4.1–4.4 | PENDIENTE: UI, integración y entrega |
 
-**Siguiente acción:** reorganización estructural previa a 2.1.1 VERIFICADA; 2.1.1 continúa pendiente y requiere autorización explícita. No recrear bases, no ejecutar schema/seed sobre `_dev`, no crear migraciones ni avanzar por iniciativa propia.
+**Siguiente acción:** 2.1.1 VERIFICADA; el siguiente paso es 2.2.1 y requiere autorización explícita. No recrear bases, no ejecutar schema/seed sobre `_dev`, no crear migraciones ni avanzar por iniciativa propia.
 
 **Pendientes declarados de 1.4:** (a) `seed.sql` rechaza base sin sufijo `_dev/_test`: no ejecutado porque exigiría crear una base adicional no autorizada; (b) reinstalación completa reproducible de `schema.sql`+`seed.sql` en `_test` vacía: solo se verificó la instalación inicial única (S01), sin repetirla para no destruir fixtures; (c) comparación real de hashes con `bcryptjs`: SUPERADA en 2.1 (los 4 hashes del seed verificados con `bcrypt.compare` contra `proteccion_animal_test`).
 
@@ -43,6 +44,7 @@
     y configuración HTTPS de producción.
   - Siguiente paso: 2.1.1.
 - 29/12/2026 — Reorganización estructural previa a 2.1.1 VERIFICADA: archivos compartidos movidos a `_shared_/middlewares`, `services`, `db` y `http`; auth separado en `controllers`, `services` y `repositories`. Actualizados imports de módulos y tests, más estructura en ARQUITECTURA/AGENTS y ADR-015. Sin cambios de lógica, API, SQL, dependencias o configuración. Comprobaciones locales: `format:check`, `lint`, `typecheck`, `build` OK; unitarias 33/33; integración 27/27 sobre `proteccion_animal_test`. Siguiente paso: 2.1.1, aún pendiente y sin iniciar.
+- 29/12/2026 — 2.1.1 VERIFICADO (A06): añadidos `models/usersSchemas.ts`, `services/UsersService.ts`, `controllers/UsersController.ts`, `routes/usersRoutes.ts`; ampliados `UsersRepository` (list/updateRoleAndActive/countActiveAdmins con ejecutor opcional para transacciones), `dependencies.ts`, `configPipeline.ts` y `_shared_/models/ResponseAPI.ts` (`ApiPagination`/`ApiListBody`); `tests/integration/users.test.ts` (8 pruebas). Decisiones nuevas: bloqueo global `pg_advisory_xact_lock(6185492301)` dentro de `withTransaction` con revalidación del actor y recuento de ADMINs activos en el mismo cliente `pg` (401 si actor inactivo/inexistente, 403 si rol degradado, 409 si quedaría 0 ADMIN); `updated_at = CURRENT_TIMESTAMP` explícito en el repositorio al no existir trigger; ID y query decimales estrictos sin coerción silenciosa. Comprobaciones reales: `format:check`, `lint`, `typecheck`, `build` OK; unitarias 33/33; integración 35/35 sobre `proteccion_animal_test` (27 anteriores + 8 nuevas), incluyendo 3 escenarios de concurrencia con dos conexiones HTTP/PostgreSQL y barrera comprobada en `pg_locks` (solapamiento >=2 esperando el bloqueo: desactivación mutua 200/401, autodegradación 200/409, degradación mutua 200/403). Fixtures y roles del seed restaurados (4 usuarios). Sin tocar schema.sql/seed.sql ni `proteccion_animal_dev`, sin dependencias nuevas ni comandos Git. Siguiente paso: 2.2.1, pendiente de autorización.
 
 ## Cómo actualizar
 Estados: PENDIENTE / EN DESARROLLO / IMPLEMENTADO (sin verificación completa) / VERIFICADO / BLOQUEADO.

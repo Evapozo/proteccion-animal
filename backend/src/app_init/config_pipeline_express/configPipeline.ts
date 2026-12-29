@@ -13,6 +13,7 @@ import {
 import type { CaptchaService } from '../../modules/publicZone/auth/services/CaptchaService.js';
 import { createAuthDependencies } from '../../modules/publicZone/auth/dependencies.js';
 import { createAuthRouter } from '../../modules/publicZone/auth/routes/authRoutes.js';
+import { createUsersRouter } from '../../modules/publicZone/auth/routes/usersRoutes.js';
 
 const JSON_BODY_LIMIT = 32 * 1024;
 
@@ -69,6 +70,7 @@ export function createApp(db: IDBService, options: AppOptions = {}): Express {
 
   app.use('/api', createCsrfMiddleware(config, auth.csrfService, auth.jwtTokenService));
   app.use('/api/auth', createAuthRouter(auth));
+  app.use('/api/users', createUsersRouter(auth));
 
   app.use((_req: Request, res: Response) => {
     const body: ApiErrorBody = { error: { code: 'NOT_FOUND', message: 'Recurso no encontrado' } };
