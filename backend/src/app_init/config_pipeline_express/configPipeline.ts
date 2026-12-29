@@ -2,15 +2,15 @@ import express, { type Express, type NextFunction, type Request, type Response }
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { loadConfig, type AppConfig } from '../config.js';
-import type { IDBService } from '../../modules/_shared_/controllers/DbServices/IDBService.js';
-import { createCsrfMiddleware } from '../../modules/_shared_/controllers/csrfMiddleware.js';
+import type { IDBService } from '../../modules/_shared_/db/IDBService.js';
+import { createCsrfMiddleware } from '../../modules/_shared_/middlewares/csrfMiddleware.js';
 import { AppError, RateLimitError } from '../../modules/_shared_/models/errors.js';
 import type { ApiErrorBody, ApiSuccessBody } from '../../modules/_shared_/models/ResponseAPI.js';
 import {
   assertUniqueJsonKeys,
   InvalidJsonBodyError,
 } from '../../modules/_shared_/models/validation.js';
-import type { CaptchaService } from '../../modules/publicZone/auth/CaptchaService.js';
+import type { CaptchaService } from '../../modules/publicZone/auth/services/CaptchaService.js';
 import { createAuthDependencies } from '../../modules/publicZone/auth/dependencies.js';
 import { createAuthRouter } from '../../modules/publicZone/auth/routes/authRoutes.js';
 

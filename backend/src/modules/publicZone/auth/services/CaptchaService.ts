@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import type { AppConfig } from '../../../app_init/config.js';
-import { AppError } from '../../_shared_/models/errors.js';
+import type { AppConfig } from '../../../../app_init/config.js';
+import { AppError } from '../../../_shared_/models/errors.js';
 
 export interface CaptchaCheckContext {
   readonly token: string;

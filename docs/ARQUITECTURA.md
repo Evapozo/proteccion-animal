@@ -6,8 +6,8 @@ Una protectora. Registro/login/logout, roles, catálogo y solicitudes auditadas,
 ## Capas y estructura
 Backend: routes → middleware → controllers → services → repositories → PostgresDBService → PostgreSQL. App separada de listen para pruebas. Controllers no contienen reglas complejas; servicios coordinan autorización/transacciones; repositorios SQL parametrizado. IDBService gestiona pool y withTransaction con un cliente, BEGIN/COMMIT/ROLLBACK y finally release.
 - `backend/src/app_init/server.ts`, `config_pipeline_express/configPipeline.ts`; `db/migrations/`.
-- `modules/_shared_/controllers/{DbServices,authMiddleware.ts,roleMiddleware.ts,csrfMiddleware.ts}`, `models/` para tipos/errores compartidos.
-- `modules/publicZone/auth/`, `publicZone/adoptions/`, `operationalZone/catColonies/`: controllers/services/repositories/models/routes según necesidad. AuthService/UsersRepository, AnimalsService/AdoptionRequestsService, MapReportsService/ColonyNotesService. No crear archivos vacíos.
+- `modules/_shared_/middlewares/{authMiddleware.ts,csrfMiddleware.ts,roleMiddleware.ts}`, `services/{CsrfService.ts,RateLimiter.ts}`, `db/{IDBService.ts,PostgresDBService.ts}`, `http/sessionCookies.ts` y `models/` para tipos/errores compartidos.
+- `modules/publicZone/auth/`: `controllers/AuthController.ts`, `services/{AuthService.ts,CaptchaService.ts,JwtTokenService.ts,PasswordHasherService.ts}`, `repositories/UsersRepository.ts`, `models/`, `routes/` y `dependencies.ts`. Otros módulos de dominio usan controllers/services/repositories/models/routes según necesidad. No crear archivos vacíos.
 Frontend: `frontend/src/app_init/{app.config.ts,app.routes.ts,routes/}`, `environments/`, `modules/{_shared_,auth,adoptions,catColonies}/` con controllers/services, models, views (.ts/.html/.css separados). `session-state.service.ts` solo en _shared_; adoption-state y map-state en sus módulos. Vistas login-register, navbar, catalog, animal-detail, my-requests, admin-animals, admin-requests, admin-users, map-view y subcomponentes si crece.
 
 ## Roles y OD

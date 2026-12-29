@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import { AppError } from '../../_shared_/models/errors.js';
+import { AppError } from '../../../_shared_/models/errors.js';
 
 export const BCRYPT_COST = 12;
 export const MIN_PASSWORD_LENGTH = 15;

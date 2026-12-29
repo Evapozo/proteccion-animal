@@ -1,15 +1,15 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { AppConfig } from '../../../app_init/config.js';
-import type { JwtTokenService } from '../../publicZone/auth/JwtTokenService.js';
+import type { JwtTokenService } from '../../publicZone/auth/services/JwtTokenService.js';
 import { AppError } from '../models/errors.js';
-import type { CsrfService } from './CsrfService.js';
+import type { CsrfService } from '../services/CsrfService.js';
 import {
   PRE_SESSION_COOKIE,
   SESSION_COOKIE,
   SESSION_TTL_MS,
   XSRF_COOKIE,
   XSRF_HEADER,
-} from './sessionCookies.js';
+} from '../http/sessionCookies.js';
 
 /** Doble submit firmado, ligado a jti JWT o pre-sesión, con comprobación de origen. */
 export function createCsrfMiddleware(

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PostgresDBService } from '../../src/modules/_shared_/controllers/DbServices/PostgresDBService.js';
+import { PostgresDBService } from '../../src/modules/_shared_/db/PostgresDBService.js';
 import { createTestDb, getTestDbConfig, type TestDbContext } from '../helpers/testDb.js';
 
 let ctx: TestDbContext;

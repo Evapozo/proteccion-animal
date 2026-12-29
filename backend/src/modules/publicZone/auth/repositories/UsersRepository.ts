@@ -1,7 +1,7 @@
 import { DatabaseError } from 'pg';
-import type { IDBService } from '../../_shared_/controllers/DbServices/IDBService.js';
-import { AppError } from '../../_shared_/models/errors.js';
-import type { UserRow } from './models/AuthDTO.js';
+import type { IDBService } from '../../../_shared_/db/IDBService.js';
+import { AppError } from '../../../_shared_/models/errors.js';
+import type { UserRow } from '../models/AuthDTO.js';
 
 const USER_COLUMNS =
   'id, name, email, password_hash, role, active, created_at, updated_at' as const;

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
-import type { AppConfig } from '../../../app_init/config.js';
+import type { AppConfig } from '../../../../app_init/config.js';
 
 export const JWT_TTL_SECONDS = 30 * 60;
 

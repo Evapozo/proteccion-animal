@@ -20,6 +20,7 @@ No resuelvas contradicciones por precedencia arbitraria: comunica el conflicto; 
 
 ## Reglas universales
 - Monolito modular Angular/Node.js/Express/TypeScript estricto/PostgreSQL nativo (`pg`), sin ORM ni nuevas dependencias sin aprobación. Mantener nombres de carpetas V2.
+- Mantener la estructura backend: `_shared_/middlewares` (auth/csrf/role), `_shared_/services` (CSRF/rate limit), `_shared_/db` (IDBService/PostgresDBService), `_shared_/http` (cookies de sesión) y `models`; auth organiza controllers, services y repositories en carpetas homónimas, conservando `models/`, `routes/` y `dependencies.ts`.
 - Controllers HTTP delgados; reglas en services; SQL parametrizado en repositories. Transacciones con el mismo cliente pg, rollback y release. No usar `pool.query` dentro de una transacción.
 - Angular Standalone, Signal Forms de Angular 22, Signals y directiva `appHasRole`; usar técnicas modernas cuando aporten valor. Sin estado global monolítico, JWT en localStorage ni interceptor Bearer. Guards/directivas son UX, nunca seguridad.
 - Validar entrada y permisos en backend, incluyendo propiedad; DTO por lista permitida. No confiar en role, author_id, user_id o estado inicial del cliente.

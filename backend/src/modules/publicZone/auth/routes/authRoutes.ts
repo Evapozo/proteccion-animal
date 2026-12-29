@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createAuthMiddleware } from '../../../_shared_/controllers/authMiddleware.js';
+import { createAuthMiddleware } from '../../../_shared_/middlewares/authMiddleware.js';
 import type { AuthDependencies } from '../dependencies.js';
 
 export function createAuthRouter(deps: AuthDependencies): Router {

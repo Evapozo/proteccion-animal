@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
-import type { AppConfig } from '../../../app_init/config.js';
-import type { CsrfService } from '../../_shared_/controllers/CsrfService.js';
+import type { AppConfig } from '../../../../app_init/config.js';
+import type { CsrfService } from '../../../_shared_/services/CsrfService.js';
 import {
   clearPreSessionCookie,
   clearSessionCookies,
@@ -11,12 +11,12 @@ import {
   setSessionCookie,
   setXsrfCookie,
   XSRF_COOKIE,
-} from '../../_shared_/controllers/sessionCookies.js';
-import { AppError } from '../../_shared_/models/errors.js';
-import { parseStrict } from '../../_shared_/models/validation.js';
-import type { AuthService } from './AuthService.js';
-import type { JwtTokenService } from './JwtTokenService.js';
-import { loginSchema, registerSchema } from './models/authSchemas.js';
+} from '../../../_shared_/http/sessionCookies.js';
+import { AppError } from '../../../_shared_/models/errors.js';
+import { parseStrict } from '../../../_shared_/models/validation.js';
+import type { AuthService } from '../services/AuthService.js';
+import type { JwtTokenService } from '../services/JwtTokenService.js';
+import { loginSchema, registerSchema } from '../models/authSchemas.js';
 
 function requestContext(req: Request) {
   const userAgent = req.get('user-agent')?.slice(0, 256);

@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { UserDTO } from '../../publicZone/auth/models/AuthDTO.js';
 import { AppError } from '../models/errors.js';
-import { SESSION_COOKIE } from './sessionCookies.js';
+import { SESSION_COOKIE } from '../http/sessionCookies.js';
 
 export interface AuthSession {
   readonly user: UserDTO;

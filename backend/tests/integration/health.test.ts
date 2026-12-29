@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app_init/config_pipeline_express/configPipeline.js';
-import { PostgresDBService } from '../../src/modules/_shared_/controllers/DbServices/PostgresDBService.js';
+import { PostgresDBService } from '../../src/modules/_shared_/db/PostgresDBService.js';
 import { createTestDb, getTestDbConfig, type TestDbContext } from '../helpers/testDb.js';
 
 let ctx: TestDbContext;

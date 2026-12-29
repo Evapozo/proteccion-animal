@@ -1,13 +1,13 @@
-import type { AppConfig } from '../../../app_init/config.js';
-import type { AuthSession, SessionVerifier } from '../../_shared_/controllers/authMiddleware.js';
-import type { RateLimiter } from '../../_shared_/controllers/RateLimiter.js';
-import { AppError, RateLimitError } from '../../_shared_/models/errors.js';
+import type { AppConfig } from '../../../../app_init/config.js';
+import type { AuthSession, SessionVerifier } from '../../../_shared_/middlewares/authMiddleware.js';
+import type { RateLimiter } from '../../../_shared_/services/RateLimiter.js';
+import { AppError, RateLimitError } from '../../../_shared_/models/errors.js';
 import type { CaptchaCheckContext, CaptchaService } from './CaptchaService.js';
 import type { IssuedToken, JwtTokenService } from './JwtTokenService.js';
 import type { PasswordHasherService } from './PasswordHasherService.js';
-import { toUserDTO, type UserDTO } from './models/AuthDTO.js';
-import type { LoginInput, RegisterInput } from './models/authSchemas.js';
-import type { UsersRepository } from './UsersRepository.js';
+import { toUserDTO, type UserDTO } from '../models/AuthDTO.js';
+import type { LoginInput, RegisterInput } from '../models/authSchemas.js';
+import type { UsersRepository } from '../repositories/UsersRepository.js';
 
 export interface AuthRequestContext {
   readonly ip: string;

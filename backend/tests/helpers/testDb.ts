@@ -1,5 +1,5 @@
 import { loadConfig, type DbConfig } from '../../src/app_init/config.js';
-import { PostgresDBService } from '../../src/modules/_shared_/controllers/DbServices/PostgresDBService.js';
+import { PostgresDBService } from '../../src/modules/_shared_/db/PostgresDBService.js';
 
 export interface TestDbContext {
   readonly db: PostgresDBService;

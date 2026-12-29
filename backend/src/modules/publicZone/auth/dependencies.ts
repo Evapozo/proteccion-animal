@@ -1,13 +1,13 @@
 import type { AppConfig } from '../../../app_init/config.js';
-import type { IDBService } from '../../_shared_/controllers/DbServices/IDBService.js';
-import { CsrfService } from '../../_shared_/controllers/CsrfService.js';
-import { RateLimiter } from '../../_shared_/controllers/RateLimiter.js';
-import { AuthController } from './AuthController.js';
-import { AuthService } from './AuthService.js';
-import { RecaptchaEnterpriseService, type CaptchaService } from './CaptchaService.js';
-import { JwtTokenService } from './JwtTokenService.js';
-import { PasswordHasherService } from './PasswordHasherService.js';
-import { UsersRepository } from './UsersRepository.js';
+import type { IDBService } from '../../_shared_/db/IDBService.js';
+import { CsrfService } from '../../_shared_/services/CsrfService.js';
+import { RateLimiter } from '../../_shared_/services/RateLimiter.js';
+import { AuthController } from './controllers/AuthController.js';
+import { AuthService } from './services/AuthService.js';
+import { RecaptchaEnterpriseService, type CaptchaService } from './services/CaptchaService.js';
+import { JwtTokenService } from './services/JwtTokenService.js';
+import { PasswordHasherService } from './services/PasswordHasherService.js';
+import { UsersRepository } from './repositories/UsersRepository.js';
 
 export interface AuthDependencies {
   readonly csrfService: CsrfService;

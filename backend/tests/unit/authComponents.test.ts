@@ -1,20 +1,20 @@
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CsrfService } from '../../src/modules/_shared_/controllers/CsrfService.js';
-import { RateLimiter } from '../../src/modules/_shared_/controllers/RateLimiter.js';
-import { requireRole } from '../../src/modules/_shared_/controllers/roleMiddleware.js';
+import { CsrfService } from '../../src/modules/_shared_/services/CsrfService.js';
+import { RateLimiter } from '../../src/modules/_shared_/services/RateLimiter.js';
+import { requireRole } from '../../src/modules/_shared_/middlewares/roleMiddleware.js';
 import { AppError } from '../../src/modules/_shared_/models/errors.js';
-import { RecaptchaEnterpriseService } from '../../src/modules/publicZone/auth/CaptchaService.js';
+import { RecaptchaEnterpriseService } from '../../src/modules/publicZone/auth/services/CaptchaService.js';
 import {
   JWT_TTL_SECONDS,
   JwtTokenService,
-} from '../../src/modules/publicZone/auth/JwtTokenService.js';
+} from '../../src/modules/publicZone/auth/services/JwtTokenService.js';
 import {
   BCRYPT_COST,
   MIN_PASSWORD_LENGTH,
   PasswordHasherService,
-} from '../../src/modules/publicZone/auth/PasswordHasherService.js';
+} from '../../src/modules/publicZone/auth/services/PasswordHasherService.js';
 import { makeTestConfig } from '../helpers/testConfig.js';
 
 const config = makeTestConfig();

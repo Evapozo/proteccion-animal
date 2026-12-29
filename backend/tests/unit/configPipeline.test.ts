@@ -2,13 +2,13 @@ import type { QueryResult, QueryResultRow } from 'pg';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app_init/config_pipeline_express/configPipeline.js';
-import { CsrfService } from '../../src/modules/_shared_/controllers/CsrfService.js';
+import { CsrfService } from '../../src/modules/_shared_/services/CsrfService.js';
 import {
   PRE_SESSION_COOKIE,
   XSRF_COOKIE,
   XSRF_HEADER,
-} from '../../src/modules/_shared_/controllers/sessionCookies.js';
-import type { IDBService } from '../../src/modules/_shared_/controllers/DbServices/IDBService.js';
+} from '../../src/modules/_shared_/http/sessionCookies.js';
+import type { IDBService } from '../../src/modules/_shared_/db/IDBService.js';
 import { makeTestConfig } from '../helpers/testConfig.js';
 
 const config = makeTestConfig();

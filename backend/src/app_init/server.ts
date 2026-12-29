@@ -1,6 +1,6 @@
 import { loadConfig } from './config.js';
 import { createApp } from './config_pipeline_express/configPipeline.js';
-import { PostgresDBService } from '../modules/_shared_/controllers/DbServices/PostgresDBService.js';
+import { PostgresDBService } from '../modules/_shared_/db/PostgresDBService.js';
 
 async function main(): Promise<void> {
   const config = loadConfig();

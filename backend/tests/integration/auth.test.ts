@@ -4,19 +4,19 @@ import jwt from 'jsonwebtoken';
 import request, { type Agent, type Response } from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app_init/config_pipeline_express/configPipeline.js';
-import { CsrfService } from '../../src/modules/_shared_/controllers/CsrfService.js';
+import { CsrfService } from '../../src/modules/_shared_/services/CsrfService.js';
 import { AppError } from '../../src/modules/_shared_/models/errors.js';
 import {
   PRE_SESSION_COOKIE,
   SESSION_COOKIE,
   XSRF_COOKIE,
   XSRF_HEADER,
-} from '../../src/modules/_shared_/controllers/sessionCookies.js';
+} from '../../src/modules/_shared_/http/sessionCookies.js';
 import type {
   CaptchaCheckContext,
   CaptchaService,
-} from '../../src/modules/publicZone/auth/CaptchaService.js';
-import { PasswordHasherService } from '../../src/modules/publicZone/auth/PasswordHasherService.js';
+} from '../../src/modules/publicZone/auth/services/CaptchaService.js';
+import { PasswordHasherService } from '../../src/modules/publicZone/auth/services/PasswordHasherService.js';
 import { createTestDb, type TestDbContext } from '../helpers/testDb.js';
 import { makeTestConfig } from '../helpers/testConfig.js';
 

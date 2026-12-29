@@ -1,6 +1,6 @@
 import { Pool, type PoolClient, type QueryResult, type QueryResultRow } from 'pg';
 
-import type { DbConfig } from '../../../../app_init/config.js';
+import type { DbConfig } from '../../../app_init/config.js';
 import type { IDBService } from './IDBService.js';
 
 export class PostgresDBService implements IDBService {
