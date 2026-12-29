@@ -1,19 +1,9 @@
 import { z } from 'zod';
+import { entityIdSchema, paginationQuerySchema } from '../../../_shared_/models/validation.js';
 
-/** Texto decimal entero estricto: sin signos, espacios, decimales ni notación científica. */
-const decimalInteger = (min: number, max: number) =>
-  z
-    .string()
-    .regex(/^\d+$/, 'Entero decimal requerido')
-    .transform((value) => Number(value))
-    .pipe(z.number().int().min(min).max(max));
+export const userIdSchema = entityIdSchema;
 
-export const userIdSchema = decimalInteger(1, 2147483647);
-
-export const listUsersQuerySchema = z.strictObject({
-  limit: decimalInteger(1, 100).optional(),
-  offset: decimalInteger(0, 10000).optional(),
-});
+export const listUsersQuerySchema = z.strictObject(paginationQuerySchema);
 
 export const patchUserSchema = z
   .strictObject({

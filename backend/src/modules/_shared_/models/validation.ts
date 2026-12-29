@@ -1,5 +1,33 @@
-import type { ZodType } from 'zod';
+import { z, type ZodType } from 'zod';
 import { AppError } from './errors.js';
+
+export const DEFAULT_LIMIT = 20;
+export const DEFAULT_OFFSET = 0;
+export const MAX_ID = 2147483647;
+
+/** Texto decimal entero estricto: sin signos, espacios, decimales ni notación científica. */
+export function decimalIntegerSchema(min: number, max: number) {
+  return z
+    .string()
+    .regex(/^\d+$/, 'Entero decimal requerido')
+    .transform((value) => Number(value))
+    .pipe(z.number().int().min(min).max(max));
+}
+
+export const entityIdSchema = decimalIntegerSchema(1, MAX_ID);
+
+export const paginationQuerySchema = {
+  limit: decimalIntegerSchema(1, 100).optional(),
+  offset: decimalIntegerSchema(0, 10000).optional(),
+} as const;
+
+/** Texto recortado con longitud 1..max; vacío o solo espacios inválidos. */
+export function trimmedTextSchema(max: number) {
+  return z
+    .string()
+    .transform((value) => value.trim())
+    .pipe(z.string().min(1).max(max));
+}
 
 export class InvalidJsonBodyError extends Error {
   constructor(message: string) {

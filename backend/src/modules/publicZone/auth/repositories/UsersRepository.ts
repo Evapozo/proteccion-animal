@@ -1,18 +1,10 @@
-import { DatabaseError, type QueryResult, type QueryResultRow } from 'pg';
-import type { IDBService } from '../../../_shared_/db/IDBService.js';
+import { DatabaseError } from 'pg';
+import type { IDBService, QueryExecutor } from '../../../_shared_/db/IDBService.js';
 import { AppError } from '../../../_shared_/models/errors.js';
 import type { UserRow, UserRole } from '../models/AuthDTO.js';
 
 const USER_COLUMNS =
   'id, name, email, password_hash, role, active, created_at, updated_at' as const;
-
-/** Cliente capable de ejecutar SQL parametrizado (pool o cliente de transacción). */
-export interface QueryExecutor {
-  query<T extends QueryResultRow = QueryResultRow>(
-    text: string,
-    params?: unknown[],
-  ): Promise<QueryResult<T>>;
-}
 
 export interface NewUser {
   readonly name: string;

@@ -14,6 +14,8 @@ import type { CaptchaService } from '../../modules/publicZone/auth/services/Capt
 import { createAuthDependencies } from '../../modules/publicZone/auth/dependencies.js';
 import { createAuthRouter } from '../../modules/publicZone/auth/routes/authRoutes.js';
 import { createUsersRouter } from '../../modules/publicZone/auth/routes/usersRoutes.js';
+import { createAdoptionsDependencies } from '../../modules/publicZone/adoptions/dependencies.js';
+import { createAnimalsRouter } from '../../modules/publicZone/adoptions/routes/animalsRoutes.js';
 
 const JSON_BODY_LIMIT = 32 * 1024;
 
@@ -71,6 +73,8 @@ export function createApp(db: IDBService, options: AppOptions = {}): Express {
   app.use('/api', createCsrfMiddleware(config, auth.csrfService, auth.jwtTokenService));
   app.use('/api/auth', createAuthRouter(auth));
   app.use('/api/users', createUsersRouter(auth));
+  const adoptions = createAdoptionsDependencies(db, auth.authService);
+  app.use('/api/animals', createAnimalsRouter(adoptions));
 
   app.use((_req: Request, res: Response) => {
     const body: ApiErrorBody = { error: { code: 'NOT_FOUND', message: 'Recurso no encontrado' } };

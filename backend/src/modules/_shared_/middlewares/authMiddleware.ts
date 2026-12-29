@@ -33,3 +33,18 @@ export function createAuthMiddleware(verifier: SessionVerifier) {
     }
   };
 }
+
+/** Autenticación opcional: si la sesión no es válida o falla su verificación, actúa como anónimo. */
+export function createOptionalAuthMiddleware(verifier: SessionVerifier) {
+  return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
+    delete req.auth;
+    try {
+      const cookies: Record<string, string | undefined> = req.cookies ?? {};
+      const session = await verifier.verifySession(cookies[SESSION_COOKIE]);
+      if (session !== null) req.auth = session;
+    } catch {
+      // Fallo al validar sesión: nunca tratar como autenticado.
+    }
+    next();
+  };
+}
