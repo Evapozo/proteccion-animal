@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { trimmedTextSchema } from '../../../_shared_/models/validation.js';
 
 const emailSchema = z
   .string()
@@ -22,10 +23,7 @@ const loginPasswordSchema = z
   .refine((value) => Buffer.byteLength(value, 'utf8') <= 72, 'Contraseña demasiado larga');
 
 export const registerSchema = z.strictObject({
-  name: z
-    .string()
-    .transform((value) => value.trim())
-    .pipe(z.string().min(1).max(150)),
+  name: trimmedTextSchema(150),
   email: emailSchema,
   password: newPasswordSchema,
   captchaToken: captchaTokenSchema,

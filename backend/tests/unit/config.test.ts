@@ -37,6 +37,21 @@ describe('loadConfig', () => {
     expect(config.auth.rateLimit.loginAccountMaxFailures).toBe(5);
     expect(config.auth.rateLimit.loginIpMax).toBe(30);
     expect(config.auth.rateLimit.registerIpMax).toBe(5);
+    expect(config.auth.rateLimit.adoptionRequestAccountMax).toBe(10);
+    expect(config.auth.rateLimit.adoptionRequestWindowMs).toBe(3600000);
+  });
+
+  it('configura por separado el límite de solicitudes frente al límite de autenticación', () => {
+    const config = loadConfig({
+      ...validEnv(),
+      AUTH_RATE_WINDOW_MS: '60000',
+      ADOPTION_REQUEST_ACCOUNT_MAX: '20',
+      ADOPTION_REQUEST_RATE_WINDOW_MS: '7200000',
+    });
+
+    expect(config.auth.rateLimit.windowMs).toBe(60000);
+    expect(config.auth.rateLimit.adoptionRequestAccountMax).toBe(20);
+    expect(config.auth.rateLimit.adoptionRequestWindowMs).toBe(7200000);
   });
 
   it('exige APP_ORIGIN https y claves CAPTCHA en producción sin volcar valores', () => {

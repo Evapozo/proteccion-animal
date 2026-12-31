@@ -1,4 +1,4 @@
-import express, { type Express, type NextFunction, type Request, type Response } from 'express';
+﻿import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { loadConfig, type AppConfig } from '../config.js';
@@ -16,6 +16,7 @@ import { createAuthRouter } from '../../modules/publicZone/auth/routes/authRoute
 import { createUsersRouter } from '../../modules/publicZone/auth/routes/usersRoutes.js';
 import { createAdoptionsDependencies } from '../../modules/publicZone/adoptions/dependencies.js';
 import { createAnimalsRouter } from '../../modules/publicZone/adoptions/routes/animalsRoutes.js';
+import { createAdoptionRequestsRouter } from '../../modules/publicZone/adoptions/routes/adoptionRequestsRoutes.js';
 
 const JSON_BODY_LIMIT = 32 * 1024;
 
@@ -73,8 +74,9 @@ export function createApp(db: IDBService, options: AppOptions = {}): Express {
   app.use('/api', createCsrfMiddleware(config, auth.csrfService, auth.jwtTokenService));
   app.use('/api/auth', createAuthRouter(auth));
   app.use('/api/users', createUsersRouter(auth));
-  const adoptions = createAdoptionsDependencies(db, auth.authService);
+  const adoptions = createAdoptionsDependencies(db, auth.authService, auth.captchaService, config);
   app.use('/api/animals', createAnimalsRouter(adoptions));
+  app.use('/api/adoption-requests', createAdoptionRequestsRouter(adoptions));
 
   app.use((_req: Request, res: Response) => {
     const body: ApiErrorBody = { error: { code: 'NOT_FOUND', message: 'Recurso no encontrado' } };

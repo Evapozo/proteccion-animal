@@ -29,6 +29,8 @@ export function makeTestConfig(overrides: Partial<AppConfig> = {}): AppConfig {
         loginAccountMaxFailures: 5,
         registerIpMax: 5,
         windowMs: 900000,
+        adoptionRequestAccountMax: 10,
+        adoptionRequestWindowMs: 3600000,
       },
     },
     ...overrides,

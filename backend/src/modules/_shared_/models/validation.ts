@@ -1,4 +1,4 @@
-import { z, type ZodType } from 'zod';
+﻿import { z, type ZodType } from 'zod';
 import { AppError } from './errors.js';
 
 export const DEFAULT_LIMIT = 20;
@@ -25,6 +25,7 @@ export const paginationQuerySchema = {
 export function trimmedTextSchema(max: number) {
   return z
     .string()
+    .refine((value) => !value.includes('\u0000'), 'Carácter no permitido')
     .transform((value) => value.trim())
     .pipe(z.string().min(1).max(max));
 }

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+﻿import { readFileSync } from 'node:fs';
 import type { Express } from 'express';
 import type { IDBService } from '../../src/modules/_shared_/db/IDBService.js';
 import { Client, type PoolClient, type QueryResultRow } from 'pg';
@@ -570,6 +570,7 @@ describe('D01 CRUD ADMIN y validación estricta', () => {
       { ...VALID_ANIMAL, description: 42 },
       { ...VALID_ANIMAL, image_url: 'http://proteccion.test/foto.jpg' },
       { ...VALID_ANIMAL, image_url: 'no-es-url' },
+      { ...VALID_ANIMAL, image_url: 'https://proteccion.test/foto\u0000.jpg' },
       { ...VALID_ANIMAL, image_url: longUrl },
       { ...VALID_ANIMAL, status: 'ADOPTED' },
       { ...VALID_ANIMAL, status: 'AVAILABLE' },
@@ -915,19 +916,30 @@ describe('archivo lógico, historial, privacidad e idempotencia', () => {
         delResolvedEarly = true;
       });
       while (Date.now() < deadline && !overlapObserved && !delResolvedEarly) {
-        const waiters = await ctx.db.query<{ waiting: number }>(
-          `SELECT COUNT(DISTINCT l.pid)::int AS waiting
+        const waiters = await ctx.db.query<{ pid: number; blockers: number[] }>(
+          `SELECT l.pid, pg_blocking_pids(l.pid) AS blockers
            FROM pg_locks l
            WHERE l.granted = false
              AND l.mode = 'ShareLock'
              AND l.locktype = 'transactionid'
-             AND l.pid <> $1`,
+             AND l.pid <> $1
+             AND $1 = ANY(pg_blocking_pids(l.pid))`,
           [holderPid],
         );
-        if ((waiters.rows[0]?.waiting ?? 0) >= 1) overlapObserved = true;
+        const waiter = waiters.rows[0];
+        if (
+          waiter !== undefined &&
+          holderPid !== undefined &&
+          waiter.blockers.includes(holderPid)
+        ) {
+          overlapObserved = true;
+        }
         await new Promise((resolve) => setTimeout(resolve, 25));
       }
-      expect(overlapObserved, 'DELETE debe esperar al bloqueo de fila del animal').toBe(true);
+      expect(
+        overlapObserved,
+        'DELETE debe esperar al bloqueo de fila del animal bloqueado por holder',
+      ).toBe(true);
 
       await holder.query('COMMIT');
       const del = await delPromise;

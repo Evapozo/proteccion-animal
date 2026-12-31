@@ -183,6 +183,9 @@ describe('A01 registro', () => {
     expect(
       (await post({ ...base, email: 'dos@auth-test.example', password: 'é'.repeat(37) })).status,
     ).toBe(400);
+    expect(
+      (await post({ ...base, email: 'dos@auth-test.example', name: 'Usuario\u0000Prueba' })).status,
+    ).toBe(400);
 
     captchaStub.mode = 'invalid';
     const invalid = await post({ ...base, email: 'dos@auth-test.example' });

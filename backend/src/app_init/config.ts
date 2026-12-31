@@ -37,6 +37,8 @@ export interface AppConfig {
       readonly loginAccountMaxFailures: number;
       readonly registerIpMax: number;
       readonly windowMs: number;
+      readonly adoptionRequestAccountMax: number;
+      readonly adoptionRequestWindowMs: number;
     };
   };
 }
@@ -161,6 +163,8 @@ const envSchema = z
     LOGIN_ACCOUNT_MAX_FAILURES: positiveInt(5, 100),
     REGISTER_IP_MAX: positiveInt(5, 100),
     AUTH_RATE_WINDOW_MS: positiveInt(900000, 3600000),
+    ADOPTION_REQUEST_ACCOUNT_MAX: positiveInt(10, 1000),
+    ADOPTION_REQUEST_RATE_WINDOW_MS: positiveInt(3600000, 86400000),
   })
   .strict()
   .refine((env) => env.JWT_SECRET !== env.CSRF_SECRET, {
@@ -215,6 +219,8 @@ const ALLOWED_ENV_KEYS = [
   'LOGIN_ACCOUNT_MAX_FAILURES',
   'REGISTER_IP_MAX',
   'AUTH_RATE_WINDOW_MS',
+  'ADOPTION_REQUEST_ACCOUNT_MAX',
+  'ADOPTION_REQUEST_RATE_WINDOW_MS',
 ] as const;
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -287,6 +293,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
         loginAccountMaxFailures: e.LOGIN_ACCOUNT_MAX_FAILURES,
         registerIpMax: e.REGISTER_IP_MAX,
         windowMs: e.AUTH_RATE_WINDOW_MS,
+        adoptionRequestAccountMax: e.ADOPTION_REQUEST_ACCOUNT_MAX,
+        adoptionRequestWindowMs: e.ADOPTION_REQUEST_RATE_WINDOW_MS,
       },
     },
   };

@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import {
   assertUniqueJsonKeys,
   DuplicateJsonKeyError,
   InvalidJsonBodyError,
+  parseStrict,
+  trimmedTextSchema,
 } from '../../src/modules/_shared_/models/validation.js';
 
 describe('assertUniqueJsonKeys', () => {
@@ -34,5 +36,15 @@ describe('assertUniqueJsonKeys', () => {
 
   it('rechaza JSON malformado', () => {
     expect(() => assertUniqueJsonKeys('{"email":')).toThrow(InvalidJsonBodyError);
+  });
+});
+
+describe('trimmedTextSchema', () => {
+  it('recorta y acepta texto válido', () => {
+    expect(parseStrict(trimmedTextSchema(10), '  hola  ')).toBe('hola');
+  });
+
+  it('rechaza U+0000 en textos persistidos', () => {
+    expect(() => parseStrict(trimmedTextSchema(10), 'ho\u0000la')).toThrow();
   });
 });

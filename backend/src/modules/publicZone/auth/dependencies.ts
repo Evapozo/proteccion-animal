@@ -1,4 +1,4 @@
-import type { AppConfig } from '../../../app_init/config.js';
+﻿import type { AppConfig } from '../../../app_init/config.js';
 import type { IDBService } from '../../_shared_/db/IDBService.js';
 import { CsrfService } from '../../_shared_/services/CsrfService.js';
 import { RateLimiter } from '../../_shared_/services/RateLimiter.js';
@@ -14,6 +14,7 @@ import { UsersRepository } from './repositories/UsersRepository.js';
 export interface AuthDependencies {
   readonly csrfService: CsrfService;
   readonly jwtTokenService: JwtTokenService;
+  readonly captchaService: CaptchaService;
   readonly authService: AuthService;
   readonly usersService: UsersService;
   readonly controller: AuthController;
@@ -45,6 +46,7 @@ export function createAuthDependencies(
   return {
     csrfService,
     jwtTokenService,
+    captchaService,
     authService,
     usersService,
     controller,

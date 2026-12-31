@@ -7,23 +7,14 @@ import {
 
 const nullableDescriptionSchema = z.union([z.null(), trimmedTextSchema(4000)]);
 
-const httpsUrlSchema = z
-  .string()
-  .transform((value) => value.trim())
-  .pipe(
-    z
-      .string()
-      .min(1)
-      .max(500)
-      .refine((value) => {
-        try {
-          const parsed = new URL(value);
-          return parsed.protocol === 'https:' && parsed.hostname.length > 0;
-        } catch {
-          return false;
-        }
-      }, 'URL https válida requerida'),
-  );
+const httpsUrlSchema = trimmedTextSchema(500).refine((value) => {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' && parsed.hostname.length > 0;
+  } catch {
+    return false;
+  }
+}, 'URL https válida requerida');
 
 const nullableImageUrlSchema = z.union([z.null(), httpsUrlSchema]);
 

@@ -6,7 +6,7 @@ export interface CaptchaCheckContext {
   readonly token: string;
   readonly userIpAddress?: string;
   readonly userAgent?: string;
-  readonly action: 'register' | 'login';
+  readonly action: 'register' | 'login' | 'adoption_request';
 }
 
 export interface CaptchaService {
